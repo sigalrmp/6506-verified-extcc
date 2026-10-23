@@ -48,6 +48,7 @@ The project's central claim is that its bounds are machine-checked, so:
 - Lean 4 with Mathlib, built with lake. Pinned: Lean `v4.35.0` (`lean-toolchain`), Mathlib `v4.35.0` (`lakefile.toml`). Bump both together.
   - `lake build` builds the project. Run it after every change, and fix errors before reporting a task done.
   - `lake test` builds the test library `ExtCCTest`; each `#guard_msgs` check is a test. Run it after every change too.
+  - Test files that *run* code at elaboration time (`#guard`, `#eval`) on definitions from another module need `meta import` of that module as well as `import` (module system). Without it, the interpreter can't find the compiled code ("Could not find native implementation of external declaration …").
   - **Tests live in the repo.** Any check you run to verify something (attack tests, usability checks, regression tests) goes into `ExtCCTest/`, not just your scratchpad, so Sigal can rerun it.
   - `lake exe cache get` downloads prebuilt Mathlib. Run it after changing the Mathlib version; never build Mathlib from source.
 - CSLib is a dependency, pinned to commit `0b1e3680` (the last CSLib commit on Lean v4.35.0; it is untagged). Its Mathlib commit matches ours exactly. When bumping Lean/Mathlib, bump CSLib to a commit on the same toolchain.
@@ -55,11 +56,14 @@ The project's central claim is that its bounds are machine-checked, so:
   - `ExtCC.lean`: library root; imports every module.
   - `ExtCC/`: Lean sources.
     - `ExtCC/ExtMem.lean`: the `ExtMem m S` class (signatures only; algorithm code is written against it).
+    - `ExtCC/Relabel.lean`: generic `relabel` (RL(F, I), Section 3.2 / Lemma 3.4) and its join helpers `relabelSnd`/`relabelFst`. Algorithm files are `@[expose] public section` so proofs in other files can unfold them.
     - `ExtCC/Stream.lean`: the opaque `DiskStream` type, its spec view `contents` (noncomputable, so executable code can't call it), and free `length`.
   - `ExtCCTest/`: tests (`lake test`), one file per module under test.
+    - `ExtCCTest/ListInstance.lean`: `TestStream M α` (a plain list) and its `ExtMem Id` instance, which charges nothing; the third instance, for running generic code on small inputs. Real `isSortedBy` (proved for `sortBy`); `mergeJoin` as a first-match lookup. Plus sanity checks (stable sort, split).
+    - `ExtCCTest/Relabel.lean`: `relabel` on hand-built inputs, compared up to permutation.
     - `ExtCCTest/Stream.lean`: `DiskStream`'s internals are unreachable from outside, except the documented `casesOn` hole.
     - `ExtCCTest/ExtMem.lean`: generic code compiles against `ExtMem`; generic code can't use `DiskStream.casesOn` or `TimeM.ret`; size facts make CC-shaped recursion terminate (`halveToFit`); `mergeJoin` rejects inputs not sorted by `sortBy` on the join key (`joinUnsorted`, `joinWrongStream`, `joinWrongKey`), and accepts relabeling's shape (`relabelShape`).
-  - `docs/`: proposal and source paper.
+  - `docs/`: proposal and source paper. `docs/report-notes.md` collects material to include in reports; `docs/figures/` holds images for them.
   - `.github/workflows/lean_action_ci.yml`: CI that runs `lake build` (only takes effect once pushed).
   - Lint: Mathlib's standard linter set is on, minus the copyright-header linter. Files use the module system (`module` at the top).
 
@@ -117,7 +121,7 @@ Algorithm CC (Section 3):
 ## Status
 
 - [x] Lean project builds (2026-10-20; smoke test only)
-- [x] Stream interface signatures (`ExtMem` class, 2026-10-22; awaiting Sigal's review)
-- [ ] Relabeling prototype
+- [x] Stream interface signatures (`ExtMem` class, 2026-10-22; reviewed and pushed)
+- [x] Relabeling prototype: `relabel` written (2026-10-22) and tested on hand-built inputs via the list test instance (2026-10-23). No correctness or cost proof yet.
 - [ ] Contraction prototype
 - Open `sorry`s: *(none yet)*

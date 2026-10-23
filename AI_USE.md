@@ -118,3 +118,25 @@ AI use for the proposal (brainstorming, literature search, drafting) is document
 - What I changed or verified: *(to fill in)*
 - AI got right / wrong: *(to fill in)*
 
+### 2026-10-22: Claude Code (Opus 5.5): relabeling prototype
+- Asked for: the relabeling prototype.
+- AI produced or changed:
+  - Read Section 3.2 of the paper (via `pdftotext`) to match the definition of RL and its 4-step implementation.
+  - Generated `ExtCC/Relabel.lean`: `relabelSnd`, `relabelFst` (the join step for each component) and `relabel F I : m {J // length J = length I}`, written generically against `ExtMem`. Steps follow Section 3.2: sort F by child; sort I by second component; join; sort by first component; join again (sorted F reused). The length fact is proved by `omega` from the operations' size facts. File is `@[expose]` so later proofs in other files can unfold it. Added to `ExtCC.lean`.
+  - Updated `CLAUDE.md` (layout, status).
+- What I changed or verified: *(to fill in: check the steps against Section 3.2; check relabelSnd/relabelFst keep (parent, child) orientation)*
+- AI got right / wrong: *(to fill in)*
+- Not yet tested on any data: there is no `ExtMem` instance yet.
+
+### 2026-10-23: Claude Code (Opus 5.5): list test instance and relabeling tests
+- Asked for: a test instance so `relabel` can run; save my Section 3.2 screenshot for the report.
+- AI produced or changed:
+  - Saved the screenshot as `docs/figures/paper-sec3.2-relabeling.png` and started `docs/report-notes.md` (list of material for reports).
+  - Generated `ExtCCTest/ListInstance.lean`: `TestStream M α` (structure wrapping a list) and `instance [NeZero M] : ExtMem Id (TestStream M)`. `isSortedBy` = keys pairwise non-decreasing; `sortBy` = `List.mergeSort` with proofs from `List.pairwise_mergeSort` / `List.length_mergeSort`; `filterMap`, `split` (take/drop), `append` with length proofs; `mergeJoin` = map with `find?` (first match); `load`/`store` trivial. No `sorry`. Sanity `#guard`s: `sortBy` is stable; `split` lengths.
+  - Generated `ExtCCTest/Relabel.lean`: `runRelabel` and six `#guard` tests (expected outputs worked out by hand from RL's definition, compared with `isPerm`): both/one/no endpoints relabeled; a root keeps its label; empty F; empty I; step-5 pointer jumping preserves (parent, child) orientation; first match with duplicate parents.
+  - Hit a module-system issue: `#guard` couldn't run `relabel` ("Could not find native implementation of … relabelSnd"). Fixed by adding `meta import ExtCC.Relabel`. Checked that a wrong expected output makes `lake test` fail, then reverted it.
+  - Updated `CLAUDE.md` (layout, `meta import` note, status).
+- What I changed or verified: I reviewed the code and checked the expected outputs in test cases by hand, also adding additional test cases
+- AI got right / wrong:
+  - **Overclaimed:** when I reordered F in a test, Claude said it "checks that step 1's sort really happens." It doesn't: the types already force the sort, and the test instance's lookup-based `mergeJoin` gives the same result on unsorted input. Claude corrected this when I asked whether I should have kept F sorted.
+
