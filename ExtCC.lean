@@ -1,1 +1,4 @@
-import ExtCC.Basic
+module
+
+public import ExtCC.ExtMem
+public import ExtCC.Stream

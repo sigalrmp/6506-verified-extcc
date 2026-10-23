@@ -47,14 +47,21 @@ The project's central claim is that its bounds are machine-checked, so:
 
 - Lean 4 with Mathlib, built with lake. Pinned: Lean `v4.35.0` (`lean-toolchain`), Mathlib `v4.35.0` (`lakefile.toml`). Bump both together.
   - `lake build` builds the project. Run it after every change, and fix errors before reporting a task done.
+  - `lake test` builds the test library `ExtCCTest`; each `#guard_msgs` check is a test. Run it after every change too.
+  - **Tests live in the repo.** Any check you run to verify something (attack tests, usability checks, regression tests) goes into `ExtCCTest/`, not just your scratchpad, so Sigal can rerun it.
   - `lake exe cache get` downloads prebuilt Mathlib. Run it after changing the Mathlib version; never build Mathlib from source.
-- CSLib: **still undecided** whether to depend on it or to mirror TimeM's design locally. If it is a dependency, its Mathlib version must match the project's.
+- CSLib is a dependency, pinned to commit `0b1e3680` (the last CSLib commit on Lean v4.35.0; it is untagged). Its Mathlib commit matches ours exactly. When bumping Lean/Mathlib, bump CSLib to a commit on the same toolchain.
 - Project layout:
   - `ExtCC.lean`: library root; imports every module.
-  - `ExtCC/`: Lean sources. `ExtCC/Basic.lean` is a build smoke test only; delete it once real modules exist.
+  - `ExtCC/`: Lean sources.
+    - `ExtCC/ExtMem.lean`: the `ExtMem m S` class (signatures only; algorithm code is written against it).
+    - `ExtCC/Stream.lean`: the opaque `DiskStream` type, its spec view `contents` (noncomputable, so executable code can't call it), and free `length`.
+  - `ExtCCTest/`: tests (`lake test`), one file per module under test.
+    - `ExtCCTest/Stream.lean`: `DiskStream`'s internals are unreachable from outside, except the documented `casesOn` hole.
+    - `ExtCCTest/ExtMem.lean`: generic code compiles against `ExtMem`; generic code can't use `DiskStream.casesOn` or `TimeM.ret`; size facts make CC-shaped recursion terminate (`halveToFit`); `mergeJoin` rejects inputs not sorted by `sortBy` on the join key (`joinUnsorted`, `joinWrongStream`, `joinWrongKey`), and accepts relabeling's shape (`relabelShape`).
   - `docs/`: proposal and source paper.
   - `.github/workflows/lean_action_ci.yml`: CI that runs `lake build` (only takes effect once pushed).
-  - Lint: Mathlib's standard linter set is on, minus the copyright-header linter. Lean warns that files importing Mathlib should use the module system (`module` at the top). **Undecided**: it makes declarations private by default, which could help enforce the opaque stream interface.
+  - Lint: Mathlib's standard linter set is on, minus the copyright-header linter. Files use the module system (`module` at the top).
 
 ## Algorithm notes (from the paper)
 
@@ -73,20 +80,31 @@ Algorithm CC (Section 3):
 - **Subtleties to watch for:**
   - In step 5, RL is applied to forest edges, so the (parent, child) orientation must be preserved.
   - The two parts of the union in step 5 should have disjoint sets of children: CC(G′)'s children are vertices of G′, while the relabeled CC(G₁) edges have G₁'s star leaves as children, and those leaves don't appear in G′. This is worth proving as its own lemma for the star-forest theorem.
-  - Termination: when E > M ≥ 2, taking |E₁| = ⌊E/2⌋ makes both recursive calls smaller than E, provided G′ is built from E \ E₁ only (see design decisions).
+  - Termination: when E > M ≥ 1 (so E ≥ 2), taking |E₁| = ⌊E/2⌋ makes both recursive calls smaller than E, provided G′ is built from E \ E₁ only (see design decisions).
 
 ## Design decisions
 
-**Suggested, NOT yet confirmed by Sigal.** These came from Claude in a claude.ai chat on 2026-10-20. Move an item to "Confirmed" only after they decide on it.
+**Confirmed by Sigal (2026-10-22):**
 
-- Target Lemma 4.1's bound. Theorem 4.2 (sparsification, then merging forests) is optional.
-- Base case: when E ≤ M, use a naive in-memory algorithm such as label propagation. It isn't charged I/O, but its output must still be a star forest.
-- Isolated vertices are not represented; a vertex absent from the forest is its own root, matching the paper's definition of RL.
-- Contract only E \ E₁. Edges of E₁ all become loops anyway. This makes |G′| ≤ |E \ E₁| ≤ ⌈E/2⌉, so termination and the size facts are immediate.
-- The stream API needs: sort by key, map/filter scans, a split (for step 1), and a **merge-join of two sorted streams** (for relabeling).
-- The sort-cost constant c is to be fixed in the first week, as the proposal says.
+- **Target Lemma 4.1's bound.** Theorem 4.2 (sparsification, then merging forests) is out of scope; Sigal thinks extending to it would be simple.
+- **Cost monad: CSLib's real `TimeM`, wrapped** in a project-specific layer that enforces this project's constraints. CSLib is a dependency (see Setup).
+- **Stream operations:** stable sort by a `Nat` key, one combined `filterMap` scan, split (step 1), concatenation (step 5's union), merge-join of two sorted streams (relabeling), and narrow load/store (below). Stream length is free (metadata, not a scan).
+- **`ExtMem` details** (Sigal, 2026-10-22): `m` is an `outParam`, so each stream type determines its monad (Sigal's change); `memSize_pos : 0 < memSize` is a class field; operations return **size facts as subtypes** (not fuel), which every instance must prove. These are what let generic code prove CC's recursion terminates (see `halveToFit` in `ExtCCTest/ExtMem.lean`).
+- **Sortedness as an abstract predicate** (Sigal's design, 2026-10-22): `ExtMem` has `isSortedBy key s : Prop`, abstract to algorithm code. `sortBy` returns a proof of it; `mergeJoin` requires one for each input. Generic code can only get these proofs from `sortBy`, so an algorithm that forgets a sort (or sorts by the wrong key, or the wrong stream) does not compile. This keeps the proof model (likely a lookup) and the device (a real merge) from disagreeing on unsorted input. Each instance chooses its own definition of `isSortedBy`; the guarantee on the algorithm comes from the generic type-check either way.
+- **`mergeJoin` uses first-match semantics** (Claude's suggestion, confirmed): each `a` joins with the first `b` whose key matches. This removes the "distinct right keys" precondition, which generic code could never prove, and a one-pass merge and a lookup agree on it.
+- **Sort constant c is an explicit parameter** of the cost model. The bound is proved for every c; benchmarks choose a value.
+- **Isolated vertices are not represented**; a vertex absent from the forest is its own root, matching the paper's definition of RL.
+- **Narrow load/store, for the base case only:** `load` (stream → in-memory list, charged a scan, requires length ≤ M) and `store` (list → stream, charged a scan). Test/benchmark code needs its own way to build and read streams, kept out of what algorithm code imports.
+- **Contract only E \ E₁.** Edges of E₁ all become loops anyway. This makes |G′| ≤ |E \ E₁| ≤ ⌈E/2⌉, so termination and the size facts are immediate.
+- **Algorithm code is generic** (Sigal's design, 2026-10-22): an `ExtMem m S` class holds the stream operations, and all algorithm code is written against `[Monad m] [ExtMem m S]`, never mentioning `DiskStream` or the cost monad. Because `S α` and `m` are type variables, the code cannot case on a stream or take `.ret` of a charged result. `DiskStream` paired with the TimeM-based cost monad is the proof-model instance, and its file is the only one that may touch `DiskStream`'s internals. Later instances: the simulated device (benchmarks), possibly lists in `Id` (testing).
+- **Use Lean's module system** (`module` at the top of each file); declarations are private unless made `public`, which helps keep the stream interface opaque.
 
-**Confirmed:** *(none yet)*
+**Deferred:**
+
+- Base case algorithm (suggested: naive in-memory label propagation when E ≤ M; uncharged, but output must be a star forest).
+
+**Open:**
+
 
 ## Schedule and deadlines
 
@@ -99,7 +117,7 @@ Algorithm CC (Section 3):
 ## Status
 
 - [x] Lean project builds (2026-10-20; smoke test only)
-- [ ] Stream interface signatures
+- [x] Stream interface signatures (`ExtMem` class, 2026-10-22; awaiting Sigal's review)
 - [ ] Relabeling prototype
 - [ ] Contraction prototype
 - Open `sorry`s: *(none yet)*

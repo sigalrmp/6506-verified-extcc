@@ -2,6 +2,7 @@ name = "ExtCC"
 version = "0.1.0"
 keywords = ["math"]
 defaultTargets = ["ExtCC"]
+testDriver = "ExtCCTest"
 
 [leanOptions]
 pp.unicode.fun = true # pretty-prints `fun a ↦ b`
@@ -17,3 +18,16 @@ rev = "v4.35.0"
 
 [[lean_lib]]
 name = "ExtCC"
+
+# Tests: `lake test` builds this library; each `#guard_msgs` check is a test.
+[[lean_lib]]
+name = "ExtCCTest"
+globs = ["ExtCCTest.+"]
+leanOptions = {weak.linter.privateModule = false} # test files export nothing
+
+# Pinned to the last CSLib commit on Lean v4.35.0 (untagged; next commit bumps to v4.36.0-rc1).
+# Uses the same Mathlib commit as this project.
+[[require]]
+name = "cslib"
+git = "https://github.com/leanprover/cslib"
+rev = "0b1e3680b43ad9cd482a66f183764f33fc8a4e8f"
