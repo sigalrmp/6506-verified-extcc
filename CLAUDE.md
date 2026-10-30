@@ -28,7 +28,7 @@ The course allows AI for brainstorming, writing and coding, under these conditio
 
 How this shapes the way you work:
 
-1. **Keep the log.** After every task that produces or changes content, append an entry to `AI_USE.md` using the format in that file. Be specific: which files, which definitions or theorems, generated or revised, and what Sigal should check. Small changes still get an entry. When they catch one of your mistakes, record it, because the reflection needs real examples.
+1. **Keep the log.** `AI_USE.md` is your own log (Sigal does not review it entry by entry; their account goes in the weekly reports). After every task that produces or changes content, append an entry using the format in that file, in the third person ("Sigal asked…", "Claude produced…"). Be specific: which files, which definitions or theorems, generated or revised, and what Sigal should check. Small changes still get an entry. Record corrections in both directions, and your own errors when you find them, because the reflection needs real examples; but only substantive ones (code, proofs, design, claims), not conversational misunderstandings. Keep entries readable: omit empty fields and trivia. Whenever Sigal mentions using another AI tool (e.g. pasting a review from Claude on claude.ai or another agent), log that use too: which tool, what it produced, and what came of it. Leave Sigal's own notes (marked **Sigal**) as they are.
 2. **Explain as you go.** For every nontrivial definition or proof, explain what it does, why it has that shape, and which part of the paper it corresponds to (cite lemma numbers). The test is whether they could explain it at a whiteboard without you.
 3. **Work in small, reviewable steps.** Do one definition or lemma at a time, then stop so they can review it. Don't produce large blocks nobody has looked at. When they ask how something works, explain it rather than rewriting it.
 4. **The design is theirs.** Present options and trade-offs. Mark a design decision as confirmed below only after they have confirmed it.
@@ -56,14 +56,28 @@ The project's central claim is that its bounds are machine-checked, so:
   - `ExtCC.lean`: library root; imports every module.
   - `ExtCC/`: Lean sources.
     - `ExtCC/ExtMem.lean`: the `ExtMem m S` class (signatures only; algorithm code is written against it).
+    - `ExtCC/Laws.lean`: for proofs only (no algorithm file imports it): `MonadResult m` (`result : m α → α` with `result_pure`/`result_bind`; `Id` instance) and `LawfulExtMem m S` (spec view `contents` plus one law per operation, in terms of `List` functions; requires `LawfulMonad m`). Reviewed (2026-10-30).
+    - `ExtCC/Laws/TimeM.lean`: `MonadResult` instance for CSLib's `TimeM T` (`result := ret`, laws by `rfl`); separate so `ExtCC/Laws.lean` doesn't depend on CSLib (importing CSLib turns on Mathlib's linters in every test that imports the laws).
+    - `ExtCC/Proofs/`: correctness proofs (import `ExtCC.Laws`; algorithm files don't). `Relabel.lean`: `parentOr` (r(x) of RL), `find?_mergeSort_snd` (stability: lookup by child in F sorted by child = in F), `relabel_perm` (for any lawful instance, `relabel F I` is RL(F, I) up to permutation). `Contract.lean`: `contract_perm` (E₂ relabeled by `parentOr F`, loops dropped, up to permutation; corollary of `relabel_perm`).
     - `ExtCC/Relabel.lean`: generic `relabel` (RL(F, I), Section 3.2 / Lemma 3.4) and its join helpers `relabelSnd`/`relabelFst`. Algorithm files are `@[expose] public section` so proofs in other files can unfold them.
+    - `ExtCC/BaseCase.lean`: the base case (E ≤ M): pure `baseForest` (min-label propagation in a `Std.HashMap`, passes until a fixpoint; arcs (r v, v) for v ≠ r v); termination via `potential_relaxAll_lt` (sum of labels strictly decreases); size lemma `length_baseForest_le` (≤ 2|E|); generic `baseCase` (load, `baseForest`, store).
+    - `ExtCC/CC.lean`: Algorithm CC, `cc E : m {F // length F ≤ 2 * length E}`: base case if |E| ≤ M, else split, `cc` E₁, `contract`, `cc` G′, `relabel` F₁ by F′, `append`. Terminates by `termination_by length E` (uses `memSize_pos`).
+    - `ExtCC/Contract.lean`: generic `contract` (G / CC(G₁) restricted to E \ E₁, Lemma 3.5): `relabel` then a `filterMap` that drops loops (`dropLoop`).
     - `ExtCC/Stream.lean`: the opaque `DiskStream` type, its spec view `contents` (noncomputable, so executable code can't call it), and free `length`.
   - `ExtCCTest/`: tests (`lake test`), one file per module under test.
-    - `ExtCCTest/ListInstance.lean`: `TestStream M α` (a plain list) and its `ExtMem Id` instance, which charges nothing; the third instance, for running generic code on small inputs. Real `isSortedBy` (proved for `sortBy`); `mergeJoin` as a first-match lookup. Plus sanity checks (stable sort, split).
+    - `ExtCCTest/ListInstance.lean`: `TestStream M α` (a plain list) and its `ExtMem Id` instance, which charges nothing, plus `instLawfulTestStream : LawfulExtMem Id (TestStream M)` (every law by `rfl`; `#print axioms` pinned to the standard ones); the third instance, for running generic code on small inputs. Real `isSortedBy` (proved for `sortBy`); `mergeJoin` as a first-match lookup. Plus sanity checks (stable sort, split).
     - `ExtCCTest/Relabel.lean`: `relabel` on hand-built inputs, compared up to permutation.
+    - `ExtCCTest/Forest.lean`: shared helpers: executable `isStarForest` (two-part definition), with its own checks.
+    - `ExtCCTest/BaseCase.lean`: `baseForest`/`baseCase` on hand-built graphs.
+    - `ExtCCTest/Oracle.lean`: test oracle: `naiveComponents` (explicit component lists, merged per edge; shares no code with the algorithm), `agreesWithOracle` (same root ↔ same component; no invented vertices), seeded `randomGraph` (LCG); self-checks.
+    - `ExtCCTest/CC.lean`: `cc` on hand-built graphs with M = 1, 2, 3, 100 (expected forest, star forest, size bound), and on ~400 random graphs against the oracle with M = 1, 2, 3, 8 (plus five 300-edge graphs with M = 1, 16).
+    - `ExtCCTest/Laws.lean`: `TimeM ℕ` is a `LawfulMonad` with a `MonadResult` instance; `result` drops the cost.
+    - `ExtCCTest/Proofs/Relabel.lean`, `ExtCCTest/Proofs/Contract.lean`: `#print axioms` pinned (standard three) for `relabel_perm` / `contract_perm`; each theorem specializes to the list instance.
+    - `ExtCCTest/Contract.lean`: `contract` on hand-built inputs, compared up to permutation.
     - `ExtCCTest/Stream.lean`: `DiskStream`'s internals are unreachable from outside, except the documented `casesOn` hole.
     - `ExtCCTest/ExtMem.lean`: generic code compiles against `ExtMem`; generic code can't use `DiskStream.casesOn` or `TimeM.ret`; size facts make CC-shaped recursion terminate (`halveToFit`); `mergeJoin` rejects inputs not sorted by `sortBy` on the join key (`joinUnsorted`, `joinWrongStream`, `joinWrongKey`), and accepts relabeling's shape (`relabelShape`).
-  - `docs/`: proposal and source paper. `docs/report-notes.md` collects material to include in reports; `docs/figures/` holds images for them.
+  - `scripts/timing/`: timing checks, run with `lake env lean scripts/timing/<File>.lean` after `lake build`; not part of `lake test` (slow ≠ failing). `BaseCase.lean`: shows the base case's hash map is updated in place (linear on a favourable path, vs a copying control).
+  - `docs/`: proposal and source paper; `docs/schedule.md` (living schedule); `docs/reports/progress/` (submitted weekly progress reports, as `YYYY-MM-DD-progress.pdf`; Claude's drafts are working files and are deleted once the report is submitted, so only the PDFs stay). `docs/report-notes.md` collects material to include in reports; `docs/figures/` holds images for them.
   - `.github/workflows/lean_action_ci.yml`: CI that runs `lake build` (only takes effect once pushed).
   - Lint: Mathlib's standard linter set is on, minus the copyright-header linter. Files use the module system (`module` at the top).
 
@@ -101,27 +115,39 @@ Algorithm CC (Section 3):
 - **Narrow load/store, for the base case only:** `load` (stream → in-memory list, charged a scan, requires length ≤ M) and `store` (list → stream, charged a scan). Test/benchmark code needs its own way to build and read streams, kept out of what algorithm code imports.
 - **Contract only E \ E₁.** Edges of E₁ all become loops anyway. This makes |G′| ≤ |E \ E₁| ≤ ⌈E/2⌉, so termination and the size facts are immediate.
 - **Algorithm code is generic** (Sigal's design, 2026-10-22): an `ExtMem m S` class holds the stream operations, and all algorithm code is written against `[Monad m] [ExtMem m S]`, never mentioning `DiskStream` or the cost monad. Because `S α` and `m` are type variables, the code cannot case on a stream or take `.ret` of a charged result. `DiskStream` paired with the TimeM-based cost monad is the proof-model instance, and its file is the only one that may touch `DiskStream`'s internals. Later instances: the simulated device (benchmarks), possibly lists in `Id` (testing).
+- **Base case** (Sigal, 2026-10-30): when E ≤ M, `load` the edges, compute in memory a root function `r` with r v = the smallest vertex in v's component, and `store` the arcs (r v, v) for every v ≠ r v. Never emit (r, r) arcs. Only `load`/`store` are charged. Tests against naive CC run mostly with M = 1, so the base case doesn't share the oracle's job.
+  - **How `r` is computed** (Sigal, revised the same day after flagging that the first version was O(|V|³·|E|) and hard to prove): min-label propagation with labels in a `Std.HashMap`, edge-by-edge passes **until a pass changes nothing** (not a fixed |V| rounds). Termination: the sum of labels strictly decreases on every pass that changes something. Correctness argument (to prove): at the fixpoint labels are equal across every edge, hence constant on components, so `r` is idempotent and the output is a star forest; no path-length bound needed.
+- **Stream laws** (Sigal, 2026-10-30; `ExtCC/Laws.lean`, reviewed):
+  - `MonadResult m` is its own class (`result : m α → α`, commuting with `pure` and `>>=`), separate from the stream laws. Proofs only; algorithm code never has it in scope (attack test `leakResult`).
+  - The monad must be a `LawfulMonad`.
+  - `LawfulExtMem m S`: a spec view `contents : S α → List α` and one law per operation, stated with the matching `List` function.
+  - The sort law is exact (`List.mergeSort` by key); since a stable sort's output is unique, this doesn't constrain how an instance sorts.
+  - The `mergeJoin` law is first-match (`List.find?`).
+  - The simulated device is **not** proved lawful; instead its tests must check that its sort is stable and its `mergeJoin` matches the law.
+  - Proving the list test instance and the `TimeM` proof model lawful is high priority.
 - **Use Lean's module system** (`module` at the top of each file); declarations are private unless made `public`, which helps keep the stream interface opaque.
 
-**Deferred:**
-
-- Base case algorithm (suggested: naive in-memory label propagation when E ≤ M; uncharged, but output must be a star forest).
+**Deferred:** *(none)*
 
 **Open:**
 
 
 ## Schedule and deadlines
 
-- **This week (ending Oct 23):** settle design choices; Lean setup; opaque stream interface; prototype contraction and relabeling.
+- **Next week (ending Nov 6):** cost model (proof-model instance with I/O charges), proved lawful first; I/O lemmas for relabeling and contraction; minimal block device and external merge sort, with tests for sort stability and merge-join. See `docs/schedule.md`.
 - **Progress report:** officially due Fri 10/23 at 11:59pm. Sigal observes Shabbat starting Friday around 5pm, so the real deadline is **Thursday night, 10/22**.
 - **Most course deadlines fall on Fridays:** progress reports 10/30, 11/6, 11/20; mid-term report 11/13 (about 6 pages); final report 12/4 (about 10 pages). Treat each as due before Shabbat, which starts earlier as winter approaches.
 - **Other dates:** final presentation 12/3; final project meeting (no AI allowed) 12/8 or 12/10.
-- The week-by-week plan is in `docs/proposal.md`.
+- **The current week-by-week plan is `docs/schedule.md`**, a living version of the proposal's schedule with a change log. Update it (and its change log, with the reason) whenever the plan changes; leave `docs/proposal.md` as submitted.
 
 ## Status
 
 - [x] Lean project builds (2026-10-20; smoke test only)
 - [x] Stream interface signatures (`ExtMem` class, 2026-10-22; reviewed and pushed)
-- [x] Relabeling prototype: `relabel` written (2026-10-22) and tested on hand-built inputs via the list test instance (2026-10-23). No correctness or cost proof yet.
-- [ ] Contraction prototype
+- [x] Relabeling prototype: `relabel` written (2026-10-22) and tested on hand-built inputs via the list test instance (2026-10-23). **Correctness proved** (`relabel_perm`, 2026-10-30; no `sorry`, standard axioms only). No cost proof yet.
+- [x] Base case: `baseCase` written (fixpoint label propagation, hash map), termination and size fact proved, membership/no-duplicate lemmas for `vertices`, tested on hand-built graphs; reviewed and approved by Sigal (2026-10-30). Root idempotence (for the star-forest property) not proved yet.
+- [x] Full recursion: `cc` written with termination and size fact (≤ 2|E|), tested on hand-built graphs (2026-10-30). No correctness proof yet.
+- [x] Testing harness against naive CC: random graphs vs `naiveComponents` (2026-10-30); catches three deliberate mutations (skip relabel, skip contraction, single-pass base case).
+- [x] Contraction prototype: `contract` written and tested on hand-built inputs (2026-10-30). **Functional spec proved** (`contract_perm`, 2026-10-30; no `sorry`). No cost proof yet; "this is G / F for a star forest F" belongs to the star-forest work.
+- [x] Stream laws (`ExtCC/Laws.lean`) and the list test instance proved lawful (2026-10-30). Proof model: Nov 6.
 - Open `sorry`s: *(none yet)*

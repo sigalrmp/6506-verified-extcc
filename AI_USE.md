@@ -287,3 +287,12 @@ AI use for the proposal (brainstorming, literature search, drafting) is document
 - Asked for: Sigal pasted a prompt, written by Claude on the claude.ai app, asking for a mechanical conversion of every entry before "reframe this log as Claude's own" to the current format and the third person, with the original first-person version committed first.
 - Produced or changed: converted those entries (voice; field names; *(to fill in)* placeholders deleted; filled "What I changed or verified" content moved to "Reviewed:" or "Corrections"); replaced the second paragraph of the introduction with the wording from the prompt. No other content changes.
 - For Sigal to check: the lines crediting Sigal or Claude with ideas, catches or errors (listed in Claude's reply).
+
+### 2026-10-30: Claude Code (Opus 5.5): reword the progress report draft
+- Asked for: Sigal said the draft's Progress and Issues sections gave them too much credit for hands-on work ("I wrote…", "I contract…") that Claude did, and asked for a pass on everything except the AI-use paragraph, which Sigal is rewriting themselves.
+- Produced or changed: `docs/reports/progress/2026-10-30-progress-draft.md`: four sentences reworded to neutral or passive subjects ("so the project is back on schedule"; "the output is compared with a deliberately simple … oracle"; "The first base case was a poor choice"; "Only E \ E₁ is contracted"). No other changes.
+- Corrections: Claude's draft had used "I" for implementation work Claude did.
+
+### 2026-10-30: Claude Code (Opus 5.5): drop report drafts from the layout
+- Asked for: Sigal deleted the progress-report drafts (keeping only submitted PDFs) and asked what to commit.
+- Produced or changed: `CLAUDE.md` layout note for `docs/reports/progress/`: only submitted PDFs stay; Claude's drafts are deleted once the report is submitted.
