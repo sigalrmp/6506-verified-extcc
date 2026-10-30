@@ -1,5 +1,12 @@
 module
 
+public import ExtCC.BaseCase
+public import ExtCC.CC
+public import ExtCC.Contract
 public import ExtCC.ExtMem
+public import ExtCC.Laws
+public import ExtCC.Laws.TimeM
+public import ExtCC.Proofs.Contract
+public import ExtCC.Proofs.Relabel
 public import ExtCC.Relabel
 public import ExtCC.Stream
