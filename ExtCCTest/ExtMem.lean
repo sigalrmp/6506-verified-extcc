@@ -1,6 +1,7 @@
 module
 
 import ExtCC.ExtMem
+import ExtCC.Laws
 import ExtCC.Stream
 import Cslib.Algorithms.Lean.TimeM
 
@@ -65,6 +66,18 @@ in the application
 #guard_msgs in
 def leakRet {m S} [Monad m] [ExtMem m S] (s : S Nat) : S Nat :=
   (Cslib.Algorithms.Lean.TimeM.ret (ExtMem.filterMap some s)).1
+
+-- `MonadResult.result` (the proofs' way to read a value, ignoring cost) needs a
+-- `MonadResult m` instance, which generic algorithm code does not have in scope.
+/--
+error: failed to synthesize instance of type class
+  MonadResult m
+
+Hint: Type class instance resolution failures can be inspected with the `set_option trace.Meta.synthInstance true` command.
+-/
+#guard_msgs in
+def leakResult {m S} [Monad m] [ExtMem m S] (s : S Nat) : S Nat :=
+  (MonadResult.result (ExtMem.filterMap some s)).1
 
 /-! ## Size facts make generic recursion terminate
 
