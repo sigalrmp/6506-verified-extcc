@@ -11,7 +11,7 @@ stream's records except through `load`, and cannot discard a charge, because it 
 sees how `m` records cost.
 
 Instances supply the meaning:
-* the proof-model instance (`DiskStream` with a `TimeM`-based cost monad), where the
+* the proof-model instance (`ModelStream` with a `TimeM`-based cost monad), where the
   charges live and the theorems are proved;
 * later, the simulated block device, for benchmarks;
 * possibly plain lists in `Id`, for fast testing.

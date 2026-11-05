@@ -33,7 +33,7 @@ Choices in the laws:
   exist, and correctness proofs never need to unpack them.
 
 Instances: `MonadResult` for `Id` here, and for CSLib's `TimeM` in
-`ExtCC/Laws/TimeM.lean`. The list test instance and the proof model (`DiskStream` with
+`ExtCC/Laws/TimeM.lean`. The list test instance and the proof model (`ModelStream` with
 the `TimeM`-based cost monad) prove the stream laws. The simulated device is not proved
 lawful; its tests check it against the laws instead.
 -/

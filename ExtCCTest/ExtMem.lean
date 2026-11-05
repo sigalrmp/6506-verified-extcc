@@ -35,7 +35,7 @@ def baseCaseShape {m S} [Monad m] [ExtMem m S] (s : S Nat) : m (S Nat) := do
 
 /-! ## Generic code cannot read a stream or drop a charge -/
 
--- `DiskStream`'s `casesOn` (the known hole in `Stream.lean`) doesn't apply to an
+-- `ModelStream`'s `casesOn` (the known hole in `Stream.lean`) doesn't apply to an
 -- abstract stream.
 /--
 error: Application type mismatch: The argument
@@ -43,13 +43,13 @@ error: Application type mismatch: The argument
 has type
   S ℕ
 but is expected to have type
-  DiskStream ?m.3
+  ModelStream ?m.3
 in the application
-  DiskStream.casesOn s
+  ModelStream.casesOn s
 -/
 #guard_msgs in
 def leakCases {m S} [Monad m] [ExtMem m S] (s : S Nat) : List Nat :=
-  DiskStream.casesOn s (fun l => l)
+  ModelStream.casesOn s (fun l => l)
 
 -- `TimeM.ret` (which would return the result and discard its cost) doesn't apply to an
 -- abstract monad.
