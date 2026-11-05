@@ -3,6 +3,7 @@ module
 public import ExtCC.BaseCase
 public import ExtCC.CC
 public import ExtCC.Contract
+public import ExtCC.Cost
 public import ExtCC.ExtMem
 public import ExtCC.Laws
 public import ExtCC.Laws.TimeM
