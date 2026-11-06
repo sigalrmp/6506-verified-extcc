@@ -108,3 +108,41 @@ noncomputable example (P : Machine) (C : Costs) : LawfulExtMem (TimeM ℕ) (Mode
 #guard_msgs in
 #print axioms instLawfulModelStream
 
+/-! ## The cost lemmas are usable
+
+`simp` with the cost lemmas (`ModelStream.time_*`, `length_ret_*`) and CSLib's
+`time_bind` computes the exact cost of generic algorithm code on the proof model, for
+any machine and costs. These are the shapes the I/O proofs will need. -/
+
+-- `relabel`: sort F by child, sort I, join, sort I by first component, join.
+example (P : Machine) (C : Costs) (F I : ModelStream P C (Nat × Nat)) :
+    (relabel F I).time =
+      C.sortBy (ExtMem.length F) (ExtMem.length F) +
+        (C.sortBy (ExtMem.length I) (ExtMem.length I) +
+          (C.mergeJoin (ExtMem.length I) (ExtMem.length F) (ExtMem.length I) +
+            (C.sortBy (ExtMem.length I) (ExtMem.length I) +
+              C.mergeJoin (ExtMem.length I) (ExtMem.length F) (ExtMem.length I)))) := by
+  simp [relabel]
+
+-- `contract`: `relabel`, then a `filterMap` dropping loops. Needs `relabel`'s size fact
+-- (its output has |E| edges), which `simp` can't find on its own.
+example (P : Machine) (C : Costs) (F E : ModelStream P C (Nat × Nat)) :
+    (contract F E).time = (relabel F E).time +
+      C.filterMap (ExtMem.length E) (ExtMem.length (contract F E).ret.1) := by
+  simp [contract, (relabel F E).ret.2]
+
+-- `filterMap` drops records, so its output is no longer than its input; the bound on
+-- `contract`'s output follows.
+example (P : Machine) (C : Costs) (F E : ModelStream P C (Nat × Nat)) :
+    ExtMem.length (ExtMem.filterMap dropLoop (relabel F E).ret.1).ret.1 ≤ ExtMem.length E :=
+  (ModelStream.length_ret_filterMap_le _ _).trans_eq (relabel F E).ret.2
+
+-- The base case: `load`, then `store` the forest. Its cost is the `load` field on |E| plus
+-- the `store` field on the forest's size, which is at most 2|E| because the loaded list
+-- has exactly |E| edges (`length_ret_load`).
+example (P : Machine) (C : Costs) (E : ModelStream P C (Nat × Nat))
+    (h : ExtMem.length E ≤ ExtMem.memSize (ModelStream P C)) :
+    (baseCase E h).time =
+      C.load (ExtMem.length E) + C.store (baseForest (ExtMem.load E h).ret.1).length ∧
+    (baseForest (ExtMem.load E h).ret.1).length ≤ 2 * ExtMem.length E :=
+  ⟨by simp [baseCase], by simpa using length_baseForest_le (ExtMem.load E h).ret.1⟩

@@ -188,4 +188,88 @@ noncomputable instance instLawfulModelStream {P : Machine} {C : Costs} :
   result_load s _ := ModelStream.result_load s
   contents_store := ModelStream.contents_store
 
+/-! ### Costs
+
+What each operation charges, for the I/O proofs. The I/O proofs unfold generic algorithm
+code (which is exposed) into a chain of `ExtMem` operations joined by `>>=`; CSLib's
+`time_bind` splits the cost of a chain into the costs of its steps, and the lemmas below
+give each step's cost: its `Costs` field, applied to the lengths of the streams it reads
+and writes. Stated with `ExtMem.sortBy` etc. and `ExtMem.length`, the form they take
+after unfolding, so `simp` can use them. Each holds by `rfl` (in this file).
+
+The `length_ret_*` lemmas give the lengths of the streams an operation returns, from its
+size fact; the cost of a later step is stated with these lengths. `filterMap`'s output
+length depends on the data, so it only has an inequality, `length_ret_filterMap_le`
+(not `@[simp]`: the I/O proofs apply it explicitly, with the monotonicity of `scan`). -/
+
+namespace ModelStream
+
+variable {P : Machine} {C : Costs} {α β γ : Type}
+
+@[simp] theorem time_sortBy (key : α → Nat) (s : ModelStream P C α) :
+    (ExtMem.sortBy key s).time = C.sortBy (ExtMem.length s) (ExtMem.length s) := by rfl
+
+@[simp] theorem time_filterMap (f : α → Option β) (s : ModelStream P C α) :
+    (ExtMem.filterMap f s).time =
+      C.filterMap (ExtMem.length s) (ExtMem.length (ExtMem.filterMap f s).ret.1) := by rfl
+
+@[simp] theorem time_split (s : ModelStream P C α) :
+    (ExtMem.split s).time =
+      C.split (ExtMem.length s) (ExtMem.length s / 2) (ExtMem.length s - ExtMem.length s / 2) :=
+  by rfl
+
+@[simp] theorem time_append (s t : ModelStream P C α) :
+    (ExtMem.append s t).time =
+      C.append (ExtMem.length s) (ExtMem.length t) (ExtMem.length s + ExtMem.length t) := by rfl
+
+@[simp] theorem time_mergeJoin (keyA : α → Nat) (keyB : β → Nat) (f : α → Option β → γ)
+    (as : ModelStream P C α) (bs : ModelStream P C β) (ha : ExtMem.isSortedBy keyA as)
+    (hb : ExtMem.isSortedBy keyB bs) :
+    (ExtMem.mergeJoin keyA keyB f as bs ha hb).time =
+      C.mergeJoin (ExtMem.length as) (ExtMem.length bs) (ExtMem.length as) := by rfl
+
+@[simp] theorem time_load (s : ModelStream P C α) (h : ExtMem.length s ≤ ExtMem.memSize
+    (ModelStream P C)) : (ExtMem.load s h).time = C.load (ExtMem.length s) := by rfl
+
+@[simp] theorem time_store (l : List α) :
+    (ExtMem.store (S := ModelStream P C) l).time = C.store l.length := by rfl
+
+@[simp] theorem length_ret_sortBy (key : α → Nat) (s : ModelStream P C α) :
+    ExtMem.length (ExtMem.sortBy key s).ret.1 = ExtMem.length s :=
+  (ExtMem.sortBy key s).ret.2.2
+
+theorem length_ret_filterMap_le (f : α → Option β) (s : ModelStream P C α) :
+    ExtMem.length (ExtMem.filterMap f s).ret.1 ≤ ExtMem.length s :=
+  (ExtMem.filterMap f s).ret.2
+
+@[simp] theorem length_ret_split_fst (s : ModelStream P C α) :
+    ExtMem.length (ExtMem.split s).ret.1.1 = ExtMem.length s / 2 :=
+  (ExtMem.split s).ret.2.1
+
+@[simp] theorem length_ret_split_snd (s : ModelStream P C α) :
+    ExtMem.length (ExtMem.split s).ret.1.2 = ExtMem.length s - ExtMem.length s / 2 :=
+  (ExtMem.split s).ret.2.2
+
+@[simp] theorem length_ret_append (s t : ModelStream P C α) :
+    ExtMem.length (ExtMem.append s t).ret.1 = ExtMem.length s + ExtMem.length t :=
+  (ExtMem.append s t).ret.2
+
+@[simp] theorem length_ret_mergeJoin (keyA : α → Nat) (keyB : β → Nat)
+    (f : α → Option β → γ) (as : ModelStream P C α) (bs : ModelStream P C β)
+    (ha : ExtMem.isSortedBy keyA as) (hb : ExtMem.isSortedBy keyB bs) :
+    ExtMem.length (ExtMem.mergeJoin keyA keyB f as bs ha hb).ret.1 = ExtMem.length as :=
+  (ExtMem.mergeJoin keyA keyB f as bs ha hb).ret.2
+
+/-- `load` returns an in-memory list, not a stream, but its length is just as fixed. -/
+@[simp] theorem length_ret_load (s : ModelStream P C α)
+    (h : ExtMem.length s ≤ ExtMem.memSize (ModelStream P C)) :
+    (ExtMem.load s h).ret.1.length = ExtMem.length s :=
+  (ExtMem.load s h).ret.2
+
+@[simp] theorem length_ret_store (l : List α) :
+    ExtMem.length (ExtMem.store (S := ModelStream P C) l).ret.1 = l.length :=
+  (ExtMem.store (S := ModelStream P C) l).ret.2
+
+end ModelStream
+
 end ExtCC
