@@ -148,7 +148,7 @@ Algorithm CC (Section 3):
 
 ## Schedule and deadlines
 
-- **Next week (ending Nov 6):** cost model (proof-model instance with I/O charges), proved lawful first; I/O lemmas for relabeling and contraction; minimal block device and external merge sort, with tests for sort stability and merge-join. See `docs/schedule.md`.
+- **Next week (ending Nov 13):** minimal block device and external merge sort, with tests for sort stability and merge-join (first); I/O bound for CC; first simulated-disk measurements; mid-term report; stretch: the no-star-leaf lemma. Star-forest theorem moved to Nov 20. See `docs/schedule.md`.
 - **Progress report:** officially due Fri 10/23 at 11:59pm. Sigal observes Shabbat starting Friday around 5pm, so the real deadline is **Thursday night, 10/22**.
 - **Most course deadlines fall on Fridays:** progress reports 10/30, 11/6, 11/20; mid-term report 11/13 (about 6 pages); final report 12/4 (about 10 pages). Treat each as due before Shabbat, which starts earlier as winter approaches.
 - **Other dates:** final presentation 12/3; final project meeting (no AI allowed) 12/8 or 12/10.
