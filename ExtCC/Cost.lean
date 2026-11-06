@@ -55,6 +55,12 @@ theorem M_pos (P : Machine) : 0 < P.M :=
 /-- Charge for reading or writing a stream of `n` records: ⌈n/B⌉ block transfers. -/
 def scan (P : Machine) (n : Nat) : Nat := n ⌈/⌉ P.B
 
+/-- Scanning more records never costs less. Lets a bound on a stream's length (e.g. the
+output of a `filterMap`) bound its scan charge. -/
+theorem scan_mono (P : Machine) {a b : Nat} (h : a ≤ b) : P.scan a ≤ P.scan b := by
+  simp only [scan, Nat.ceilDiv_eq_add_pred_div]
+  exact Nat.div_le_div_right (by omega)
+
 /-- Charge for sorting `n` records: `c · ⌈n/B⌉ · (1 + ⌈log_k ⌈n/M⌉⌉)`. External merge sort
 first forms ⌈n/M⌉ sorted runs of M records (the `1`), then merges them `k` at a time, one
 pass per merge level (`Nat.clog k`). Each pass reads and writes every block: 2 scans, so
