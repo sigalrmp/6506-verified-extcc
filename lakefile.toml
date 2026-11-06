@@ -23,7 +23,8 @@ name = "ExtCC"
 [[lean_lib]]
 name = "ExtCCTest"
 globs = ["ExtCCTest.+"]
-leanOptions = {weak.linter.privateModule = false} # test files export nothing
+# Test files export nothing, and every test is a `#`-command (`#guard`, `#guard_msgs`).
+leanOptions = {weak.linter.privateModule = false, weak.linter.hashCommand = false}
 
 # Pinned to the last CSLib commit on Lean v4.35.0 (untagged; next commit bumps to v4.36.0-rc1).
 # Uses the same Mathlib commit as this project.

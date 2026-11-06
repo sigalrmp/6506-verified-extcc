@@ -43,13 +43,14 @@ error: Application type mismatch: The argument
 has type
   S ℕ
 but is expected to have type
-  ModelStream ?m.3
+  ModelStream P C ℕ
 in the application
   ModelStream.casesOn s
 -/
 #guard_msgs in
-def leakCases {m S} [Monad m] [ExtMem m S] (s : S Nat) : List Nat :=
-  ModelStream.casesOn s (fun l => l)
+def leakCases {m S} [Monad m] [ExtMem m S] (P : Machine) (C : Costs) (s : S Nat) :
+    List Nat :=
+  ModelStream.casesOn (P := P) (C := C) (α := Nat) s (fun l => l)
 
 -- `TimeM.ret` (which would return the result and discard its cost) doesn't apply to an
 -- abstract monad.
