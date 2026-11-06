@@ -3,6 +3,7 @@ module
 public import Cslib.Algorithms.Lean.TimeM
 public import ExtCC.Cost
 public import ExtCC.ExtMem
+public import ExtCC.Laws.TimeM
 
 /-!
 # Model streams
@@ -132,5 +133,59 @@ instance {P : Machine} {C : Costs} : ExtMem (TimeM ℕ) (ModelStream P C) where
   mergeJoin keyA keyB f as bs _ _ := ModelStream.mergeJoin keyA keyB f as bs
   load s _ := ModelStream.load s
   store := ModelStream.store
+
+/-! ### Lawfulness
+
+The laws of `ExtCC/Laws.lean`, stated for the operations above. Each operation is a
+`tick` followed by `pure` of the list its law names, so its returned value (`ret`) is
+that list and every law holds by `rfl`. They are separate theorems, proved by the tactic
+`rfl`, because the module system only lets a term-mode `rfl` (and an instance body)
+unfold exposed definitions, and the operations and `contents` are not exposed. -/
+
+namespace ModelStream
+
+variable {P : Machine} {C : Costs} {α β γ : Type}
+
+theorem contents_sortBy (key : α → Nat) (s : ModelStream P C α) :
+    (sortBy key s).ret.1.contents = s.contents.mergeSort (fun a b => decide (key a ≤ key b)) :=
+  by rfl
+
+theorem contents_filterMap (f : α → Option β) (s : ModelStream P C α) :
+    (filterMap f s).ret.1.contents = s.contents.filterMap f := by rfl
+
+theorem contents_split_fst (s : ModelStream P C α) :
+    (split s).ret.1.1.contents = s.contents.take (s.contents.length / 2) := by rfl
+
+theorem contents_split_snd (s : ModelStream P C α) :
+    (split s).ret.1.2.contents = s.contents.drop (s.contents.length / 2) := by rfl
+
+theorem contents_append (s t : ModelStream P C α) :
+    (append s t).ret.1.contents = s.contents ++ t.contents := by rfl
+
+theorem contents_mergeJoin (keyA : α → Nat) (keyB : β → Nat) (f : α → Option β → γ)
+    (as : ModelStream P C α) (bs : ModelStream P C β) :
+    (mergeJoin keyA keyB f as bs).ret.1.contents =
+      as.contents.map fun a => f a (bs.contents.find? fun b => keyB b == keyA a) := by rfl
+
+theorem result_load (s : ModelStream P C α) : (load s).ret.1 = s.contents := by rfl
+
+theorem contents_store (l : List α) : (store (P := P) (C := C) l).ret.1.contents = l := by rfl
+
+end ModelStream
+
+/-- The proof model is lawful, with `contents` as the spec view. `noncomputable` because
+`contents` is: the instance is for proofs only. -/
+noncomputable instance instLawfulModelStream {P : Machine} {C : Costs} :
+    LawfulExtMem (TimeM ℕ) (ModelStream P C) where
+  contents := ModelStream.contents
+  length_eq := ModelStream.length_eq
+  contents_sortBy := ModelStream.contents_sortBy
+  contents_filterMap := ModelStream.contents_filterMap
+  contents_split_fst := ModelStream.contents_split_fst
+  contents_split_snd := ModelStream.contents_split_snd
+  contents_append := ModelStream.contents_append
+  contents_mergeJoin keyA keyB f as bs _ _ := ModelStream.contents_mergeJoin keyA keyB f as bs
+  result_load s _ := ModelStream.result_load s
+  contents_store := ModelStream.contents_store
 
 end ExtCC

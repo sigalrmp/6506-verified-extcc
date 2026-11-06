@@ -6,6 +6,7 @@ import ExtCC.Stream
 meta import ExtCC.Stream
 import ExtCCTest.ListInstance
 meta import ExtCCTest.ListInstance
+import ExtCC.Laws
 
 /-!
 # Tests: the proof-model instance runs
@@ -14,7 +15,7 @@ meta import ExtCCTest.ListInstance
 check that each operation tested charges what `exactCosts` says, and that `cc` on the
 proof model computes exactly the same forest as on the list test instance (both
 implement the same list operations, so the outputs should be equal as lists, not just
-up to permutation).
+up to permutation). Also: the lawful instance uses only standard axioms.
 -/
 
 open ExtCC Cslib.Algorithms.Lean
@@ -96,4 +97,14 @@ def sameAsList (E : List (Nat × Nat)) : Bool :=
 #guard sameAsList [(1, 2), (1, 3), (1, 4), (2, 3), (2, 4), (3, 4)]
 #guard sameAsList [(3, 4), (1, 2), (4, 3), (2, 1), (3, 4), (1, 2), (2, 1)]
 #guard sameAsList [(2, 3), (3, 4), (1, 4), (2, 3), (1, 2), (4, 1), (3, 1), (2, 4)]
+
+/-! ## Lawfulness -/
+
+noncomputable example (P : Machine) (C : Costs) : LawfulExtMem (TimeM ℕ) (ModelStream P C) :=
+  inferInstance
+
+-- Only Lean's standard axioms; in particular no `sorryAx`.
+/-- info: 'ExtCC.instLawfulModelStream' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms instLawfulModelStream
 
