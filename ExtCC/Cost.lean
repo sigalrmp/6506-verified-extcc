@@ -68,6 +68,16 @@ pass per merge level (`Nat.clog k`). Each pass reads and writes every block: 2 s
 def sort (P : Machine) (n : Nat) : Nat :=
   P.c * P.scan n * (1 + Nat.clog P.k (n ⌈/⌉ P.M))
 
+/-- Sorting more records never costs less: both the scan and the number of merge levels
+grow with `n`. -/
+theorem sort_mono (P : Machine) {a b : Nat} (h : a ≤ b) : P.sort a ≤ P.sort b := by
+  have hrun : a ⌈/⌉ P.M ≤ b ⌈/⌉ P.M := by
+    simp only [Nat.ceilDiv_eq_add_pred_div]
+    exact Nat.div_le_div_right (by omega)
+  unfold sort
+  exact Nat.mul_le_mul (Nat.mul_le_mul_left _ (P.scan_mono h))
+    (Nat.add_le_add_left (Nat.clog_mono_right _ hrun) 1)
+
 end Machine
 
 /-- The cost the proof model charges for each stream operation, as a function of the
