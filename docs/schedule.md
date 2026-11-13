@@ -9,10 +9,26 @@ Starts from the weekly schedule in `docs/proposal.md` (Oct 16) and is updated as
 | Oct 23 | Settle design choices; Lean setup; opaque stream interface; prototype relabeling | Progress report | Done. Contraction moved to Oct 30. |
 | Oct 30 | Contraction; full algorithm in Lean with base case, termination and size facts; testing harness against naive CC; **laws for the stream interface; correctness proofs for relabeling and contraction (functional spec: output = E \ E₁ relabeled by star roots, loops dropped)** | Progress report | Done. |
 | Nov 6 | Cost model (proof-model instance with I/O charges); **prove the proof model lawful (first, high priority)**; I/O lemmas for relabeling and contraction; minimal block device and external merge sort, **with tests that its sort is stable and its merge-join matches the laws** | Progress report | Done, except the block device and external merge sort (moved to Nov 13). |
-| Nov 13 | **Minimal block device and external merge sort, with tests that its sort is stable and its merge-join matches the laws (first; moved from Nov 6)**; I/O bound for connected components; first simulated-disk measurements; revised plan; **if time allows, the lemma that no star leaf of CC(G₁) survives contraction** (disjoint children in step 5; core of Lemma 3.2's proof) | Mid-term report | |
-| Nov 20 | **Star-forest theorem (moved from Nov 13)**, including the no-star-leaf lemma if not done; benchmarks across M and B on synthetic graphs, **with peak memory** | Progress report | |
-| Nov 27 | Thanksgiving week, partly buffer; if time allows, edge consistency and bounds for selection and MSF (target); C++ port (extended) | — | |
+| Nov 13 | **Minimal block device and external merge sort, with tests that its sort is stable and its merge-join matches the laws (first; moved from Nov 6), with peak-memory tracking (moved from Nov 20)**; I/O bound for connected components; first simulated-disk measurements; revised plan; **if time allows, the lemma that no star leaf of CC(G₁) survives contraction** (disjoint children in step 5; core of Lemma 3.2's proof) | Mid-term report | |
+| Nov 20 | **Star-forest theorem (moved from Nov 13)**, including the no-star-leaf lemma if not done; benchmarks across M and B on synthetic graphs (peak memory reported; tracking itself moved to Nov 13) | Progress report | |
+| Nov 27 | Thanksgiving week, partly buffer; if not done earlier, proofs of the block device's well-formedness invariant (per-operation lemmas, including external merge sort), replacing its runtime checks; if time allows, edge consistency and bounds for selection and MSF (target); C++ port (extended) | — | |
 | Dec 4 | Real-disk runs (extended); analysis; final presentation and report | Presentation (Dec 3), report (Dec 4) | |
+
+## Open goal: proofs for the block device's runtime checks
+
+`ExtCC/Device.lean` checks at run time what these lemmas would prove (then the checks can go). Lemmas 1–5 are about a successful run `(loop).run st = .ok r st'` of the operation's private loop.
+
+1. `filterMap_wellFormed f s`: `WellFormed P r.1 (min r.2 s.length)` (no more records kept than read).
+2. `split_wellFormed_fst s`: `WellFormed P r.1 (s.length / 2)`.
+3. `split_wellFormed_snd s`: `WellFormed P r.2 (s.length - s.length / 2)`.
+4. `append_wellFormed s t`: `WellFormed P r (s.length + t.length)`.
+5. `store_wellFormed l`: `WellFormed P r l.length`.
+6. `ofList_wellFormed l` (pure): `WellFormed P (chunks P.B l) l.length`.
+7. `load_length s`: `load`'s loop collects `s.length` records (from `WellFormed.sum_size` and `s.wf`, once the loop is shown to collect the blocks' records in order).
+
+8. `sortBy_wellFormed key s`: a successful run of `sortBlocks key s` returns blocks with `WellFormed P r s.length`.
+
+9. `mergeJoin_wellFormed keyA keyB f as bs`: a successful run of `mergeJoinBlocks` returns blocks with `WellFormed P r as.length`. The key invariant: `Writer.push` keeps "written blocks are full and the buffer holds fewer than B records"; `Writer.close` adds the nonempty last block.
 
 Deadlines fall on Fridays; treat each as due before Shabbat (Friday afternoon).
 
@@ -24,3 +40,7 @@ Deadlines fall on Fridays; treat each as due before Shabbat (Friday afternoon).
 - **2026-10-23: contraction correctness split into three statements and scheduled.** (1) Functional spec (output = E \ E₁ relabeled by star roots, loops dropped) added to Oct 30: a short corollary of relabeling's proof once the laws exist. (2) "No star leaf survives contraction" (when CC(G₁) is a star forest) made an explicit lemma in Nov 13's star-forest work, since the star-forest theorem depends on it; do it Oct 30 if time allows. (3) Connectivity preservation (Lemma 3.1) stays with edge consistency, a target goal (Nov 27, if time allows).
 - **2026-10-30: proof-model lawfulness and device tests added to Nov 6.** The stream laws (`ExtCC/Laws.lean`) are the "primitives are correct" assumptions every correctness proof rests on, so each instance used in proofs must be proved lawful: the list test instance this week, the proof model first thing once it exists. The simulated device won't be proved lawful, so its tests must check the two laws most likely to fail on a real implementation: sort stability and first-match merge-join.
 - **2026-11-06: block device and external merge sort moved from Nov 6 to Nov 13; star-forest theorem moved from Nov 13 to Nov 20.** The cost-model design (machine parameters, charges, costs as parameters with a separate hypothesis, the memory hypothesis) took most of the week; everything else planned for Nov 6 is done. With the device added, Nov 13 would have held the device, the CC I/O bound, the star-forest theorem, first measurements and the mid-term report. The star-forest theorem is the riskiest proof (the base case's correctness means reasoning about hash-map updates), so it moves to Nov 20, which only had benchmarks, with the Nov 27 buffer right after it; the no-star-leaf lemma stays in Nov 13 as a stretch goal. The device goes first in Nov 13 so the Lean speed risk shows up early. Peak-memory tracking, which the device needs only for the benchmarks' assumption checks, goes with the Nov 20 benchmarks.
+- **2026-11-11: device length invariant added as a later goal.** The device's size facts start as metadata with a runtime check, to fit this week. Sigal prefers the invariant (blocks hold exactly `len` records) in the type and proved; it is done this week if time allows, otherwise Nov 20 or the Nov 27 buffer.
+- **2026-11-11 (later): device invariant moved into the type now, proofs deferred.** The metadata design couldn't give `load` its exact-length size fact without changing `ExtMem`. Sigal decided to put the full well-formedness invariant in the stream type now, with each operation's preservation lemma left as `sorry` and the runtime check kept; the proofs are the later goal (this week if time allows, else Nov 20 or Nov 27).
+- **2026-11-11 (later still): device invariant discharged by its runtime check, not `sorry`.** With the device fallible (`EStateM`), the decidable well-formedness check can supply the invariant's proof directly, so the device has no `sorry`s; the per-operation proofs that would let it drop the checks remain the later goal.
+- **2026-11-11: peak-memory tracking moved from Nov 20 to Nov 13.** It goes in with the external sort (start of device chunk 2), where memory discipline matters most (runs of M records, k + 1 merge buffers), rather than being retrofitted for the benchmarks.

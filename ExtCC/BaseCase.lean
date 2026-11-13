@@ -27,7 +27,7 @@ Termination: labels never increase, and a pass that reports a change
 strictly decreased at least one label, so the sum of the labels of all endpoints (a
 `Nat`) strictly decreases (`potential_relaxAll_lt`).
 
-Why the result is correct (not yet proved; star-forest work, Nov 13): at the fixpoint,
+Why the result is correct (not yet proved): at the fixpoint,
 every edge has equal labels at its endpoints (a pass meeting an edge with unequal labels
 would lower one), so labels are constant on each component. Each label is also a vertex
 of its own component, and r v ≤ v. So r v is the smallest vertex of v's component, `r` is
