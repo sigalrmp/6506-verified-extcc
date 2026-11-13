@@ -2,6 +2,8 @@ module
 
 import ExtCC.Device
 meta import ExtCC.Device
+import ExtCC.Device.Instance
+meta import ExtCC.Device.Instance
 import ExtCC.Proofs.IO
 import ExtCC.Proofs.Relabel
 import ExtCC.Proofs.Contract
@@ -243,6 +245,14 @@ info: 'ExtCC.DevStream.mergeJoin' depends on axioms: [propext, Classical.choice,
 -/
 #guard_msgs in
 #print axioms DevStream.mergeJoin
+
+/-! The `ExtMem` instance, through which `cc` runs on the device. -/
+
+/--
+info: 'ExtCC.instExtMemDevice' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms instExtMemDevice
 
 /-- info: 'ExtCC.wellFormed_empty' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in

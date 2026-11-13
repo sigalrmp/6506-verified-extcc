@@ -11,10 +11,11 @@ stream's records except through `load`, and cannot discard a charge, because it 
 sees how `m` records cost.
 
 Instances supply the meaning:
-* the proof-model instance (`ModelStream` with a `TimeM`-based cost monad), where the
+* the proof model (`ModelStream` with `TimeM ℕ`, `ExtCC/Stream.lean`), where the
   charges live and the theorems are proved;
-* later, the simulated block device, for benchmarks;
-* possibly plain lists in `Id`, for fast testing.
+* plain lists in `Id` (`ExtCCTest/ListInstance.lean`), which charge nothing, for tests;
+* the simulated block device (`ExtCC/Device.lean`, instance in
+  `ExtCC/Device/Instance.lean`), for benchmarks.
 
 The charges noted below are the intended ones; the class itself does not enforce them.
 The proof-model instance defines them.

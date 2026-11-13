@@ -7,6 +7,7 @@ public import ExtCC.Cost
 
 `DevStream P α` is a stream on a simulated block device for machine `P`: an array of
 blocks of `P.B` records of type `α`, all full except a nonempty last one (`WellFormed`).
+Its `ExtMem` instance, which runs algorithm code on it, is in `ExtCC/Device/Instance.lean`.
 It is for benchmarks and is not proved lawful; its tests check it against the laws in
 `ExtCC/Laws.lean` and the charges in `ExtCC/Cost.lean`.
 

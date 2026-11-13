@@ -5,6 +5,7 @@ public import ExtCC.CC
 public import ExtCC.Contract
 public import ExtCC.Cost
 public import ExtCC.Device
+public import ExtCC.Device.Instance
 public import ExtCC.ExtMem
 public import ExtCC.Laws
 public import ExtCC.Laws.TimeM
