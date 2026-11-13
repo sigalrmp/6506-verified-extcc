@@ -15,7 +15,10 @@ device buffers with their peak (`DevStats`). Only the private helpers `readRaw`,
 `writeBlock`, `Writer.push`, `Writer.close` and `hold`/`release` update the counts, and
 every operation reads and writes stream data only through them, one block at a time.
 `peak` counts records in device buffers only; lists returned by `load` or passed to
-`store` and the base case's in-memory work are not counted.
+`store`, the base case's in-memory work, and the sorted copy that run formation makes of
+its buffer (`writeRun`) are not counted. So for the sort, `peak` is the memory of an
+in-place in-memory sort; this implementation holds up to about 2M records during run
+formation.
 
 That each operation's output is well formed is not proved: `build` checks it at run time
 and throws `DevError.malformed` on failure. Likewise `load`'s exact length
@@ -32,7 +35,8 @@ structure DevStats where
   reads : Nat := 0
   /-- Blocks written. -/
   writes : Nat := 0
-  /-- Records currently held in device buffers (blocks read in, writer buffers). -/
+  /-- Records currently held in device buffers (blocks read in, writer buffers, sort
+  runs). -/
   held : Nat := 0
   /-- The largest `held` has been. -/
   peak : Nat := 0
@@ -273,6 +277,115 @@ private def storeBlocks (l : List α) : DevM (Array (Array α)) := do
     w ← w.push P.B a
   w.close
 
+/-! ### External merge sort
+
+Run formation reads `M` records at a time (`M/B` blocks), sorts them in memory with a
+stable sort and writes them as a run. Each merge pass then merges up to `k` runs at a
+time, holding one block per input run and one output block, and breaks ties in favour
+of the earlier run, so the sort stays stable. Passes repeat until one run is left; a
+group of one run is copied, so every pass reads and writes every block. A run is an
+array of blocks; every run but the last holds a multiple of `M` records, so runs stay
+block-aligned (`B ∣ M`). -/
+
+/-- Sort the records in memory (stable) and write them as a run, `B` at a time, straight
+from the buffer; then release the buffer. -/
+private def writeRun (key : α → Nat) (buf : Array α) : DevM (Array (Array α)) := do
+  let sorted := (buf.toList.mergeSort fun a b => decide (key a ≤ key b)).toArray
+  let mut run : Array (Array α) := #[]
+  for j in [0:sorted.size ⌈/⌉ P.B] do
+    run ← writeBlock run (sorted.extract (j * P.B) ((j + 1) * P.B))
+  release buf.size
+  pure run
+
+/-- Run formation: the stream as sorted runs of `M` records (the last may be shorter). -/
+private def formRuns (key : α → Nat) (s : DevStream P α) :
+    DevM (Array (Array (Array α))) := do
+  let mut runs : Array (Array (Array α)) := #[]
+  let mut buf : Array α := Array.mkEmpty P.M
+  for h : i in [0:s.blocks.size] do
+    let blk ← readBlock s i h.upper
+    buf := buf ++ blk
+    if P.M ≤ buf.size then
+      runs := runs.push (← writeRun (P := P) key buf)
+      buf := Array.mkEmpty P.M
+  if buf.size != 0 then
+    runs := runs.push (← writeRun (P := P) key buf)
+  pure runs
+
+/-- One input run of a merge: its blocks, the next block to read, and the current block
+(held) with the position of its next record. -/
+private structure RunReader (α : Type) where
+  run : Array (Array α)
+  next : Nat
+  blk : Array α
+  pos : Nat
+
+/-- The next record of a reader, if it has one in memory. -/
+private def RunReader.head? (r : RunReader α) : Option α := r.blk[r.pos]?
+
+/-- Advance a reader past its head; when its block is used up, release it and read the
+run's next block. -/
+private def RunReader.advance (r : RunReader α) : DevM (RunReader α) := do
+  let r := { r with pos := r.pos + 1 }
+  if r.pos < r.blk.size then pure r
+  else
+    release r.blk.size
+    if h : r.next < r.run.size then
+      let blk ← readRaw r.run r.next h
+      pure ⟨r.run, r.next + 1, blk, 0⟩
+    else
+      pure ⟨r.run, r.next, #[], 0⟩
+
+/-- The index of the reader whose head has the smallest key; on equal keys, the earliest
+reader. -/
+private def bestReader (key : α → Nat) (rs : Array (RunReader α)) :
+    Option (Fin rs.size) := Id.run do
+  let mut best : Option (Fin rs.size × Nat) := none
+  for h : j in [0:rs.size] do
+    if let some a := rs[j].head? then
+      match best with
+      | none => best := some (⟨j, h.upper⟩, key a)
+      | some (_, kb) => if key a < kb then best := some (⟨j, h.upper⟩, key a)
+  pure (best.map (·.1))
+
+/-- Merge up to `k` runs (in order) into one run. -/
+private def mergeGroup (key : α → Nat) (group : Array (Array (Array α))) :
+    DevM (Array (Array α)) := do
+  let mut rs : Array (RunReader α) := #[]
+  let mut total := 0
+  for run in group do
+    total := total + run.foldl (· + ·.size) 0
+    if h : 0 < run.size then
+      let blk ← readRaw run 0 h
+      rs := rs.push ⟨run, 1, blk, 0⟩
+    else
+      -- An empty run contributes nothing (`formRuns` never makes one).
+      rs := rs.push ⟨run, 0, #[], 0⟩
+  let mut w := Writer.empty P.B
+  for _ in [0:total] do
+    if let some j := bestReader key rs then
+      let r := rs[j]
+      if let some a := r.head? then
+        w ← w.push P.B a
+        rs := rs.set j (← r.advance)
+  w.close
+
+/-- One merge pass: the runs merged `k` at a time. -/
+private def mergePass (key : α → Nat) (runs : Array (Array (Array α))) :
+    DevM (Array (Array (Array α))) := do
+  let mut out : Array (Array (Array α)) := #[]
+  for g in [0:runs.size ⌈/⌉ P.k] do
+    out := out.push (← mergeGroup (P := P) key (runs.extract (g * P.k) ((g + 1) * P.k)))
+  pure out
+
+/-- The external merge sort's blocks: form runs, then merge until one run is left. -/
+private def sortBlocks (key : α → Nat) (s : DevStream P α) : DevM (Array (Array α)) := do
+  let mut runs ← formRuns key s
+  for _ in [0:runs.size] do
+    if 1 < runs.size then
+      runs ← mergePass (P := P) key runs
+  pure (runs.foldl (· ++ ·) #[])
+
 /-- `l` in blocks of `B` records, the last one partial. Uncharged. -/
 private def chunks (B : Nat) (l : List α) : Array (Array α) := Id.run do
   let mut blocks : Array (Array α) := #[]
@@ -310,6 +423,12 @@ def append (s t : DevStream P α) :
     DevM {u : DevStream P α // u.length = s.length + t.length} := do
   let blocks ← appendBlocks s t
   build "append" blocks (s.length + t.length)
+
+/-- Stable sort by `key` (`List.mergeSort`), as an external merge sort. -/
+def sortBy (key : α → Nat) (s : DevStream P α) :
+    DevM {t : DevStream P α // t.length = s.length} := do
+  let blocks ← sortBlocks key s
+  build "sortBy" blocks s.length
 
 /-- Read a stream that fits in memory into a list. Throws `DevError.loadLength` if the
 number of records read is not `length s`. The list belongs to algorithm code and is not
