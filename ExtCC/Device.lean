@@ -386,6 +386,42 @@ private def sortBlocks (key : α → Nat) (s : DevStream P α) : DevM (Array (Ar
       runs ← mergePass (P := P) key runs
   pure (runs.foldl (· ++ ·) #[])
 
+/-! ### Merge-join -/
+
+/-- Advance `r` past records whose key is below `k` (at most `bound` of them). -/
+private def skipBelow {β : Type} (keyB : β → Nat) (k bound : Nat) (r : RunReader β) :
+    DevM (RunReader β) := do
+  let mut r := r
+  for _ in [0:bound] do
+    match r.head? with
+    | some b => if keyB b < k then r ← r.advance else break
+    | none => break
+  pure r
+
+/-- One pass over both inputs: each `a` meets the first `b` with `keyB b = keyA a`, if any.
+The `bs` side moves only past keys below `keyA a`, and never past a match, so later `a`s
+with the same key meet the same `b`. In memory: a block of each input and the output
+block. Correct when both inputs are sorted by their keys. -/
+private def mergeJoinBlocks {β γ : Type} (keyA : α → Nat) (keyB : β → Nat)
+    (f : α → Option β → γ) (as : DevStream P α) (bs : DevStream P β) :
+    DevM (Array (Array γ)) := do
+  let mut r : RunReader β := ⟨bs.blocks, 0, #[], 0⟩
+  if h : 0 < as.blocks.size ∧ 0 < bs.blocks.size then
+    let blk ← readRaw bs.blocks 0 h.2
+    r := ⟨bs.blocks, 1, blk, 0⟩
+  let mut w := Writer.empty P.B
+  for h : i in [0:as.blocks.size] do
+    let blk ← readBlock as i h.upper
+    for a in blk do
+      r ← skipBelow keyB (keyA a) bs.len r
+      let m := match r.head? with
+        | some b => if keyB b == keyA a then some b else none
+        | none => none
+      w ← w.push P.B (f a m)
+    release blk.size
+  release r.blk.size
+  w.close
+
 /-- `l` in blocks of `B` records, the last one partial. Uncharged. -/
 private def chunks (B : Nat) (l : List α) : Array (Array α) := Id.run do
   let mut blocks : Array (Array α) := #[]
@@ -429,6 +465,15 @@ def sortBy (key : α → Nat) (s : DevStream P α) :
     DevM {t : DevStream P α // t.length = s.length} := do
   let blocks ← sortBlocks key s
   build "sortBy" blocks s.length
+
+/-- Left outer merge-join, first match (as `ExtMem.mergeJoin`): each `a` of `as` gives
+`f a (some b)` for the first `b` of `bs` with `keyB b = keyA a`, or `f a none`. Needs both
+inputs sorted by their keys. Reads `bs` only as far as it needs. -/
+def mergeJoin {β γ : Type} (keyA : α → Nat) (keyB : β → Nat) (f : α → Option β → γ)
+    (as : DevStream P α) (bs : DevStream P β) :
+    DevM {t : DevStream P γ // t.length = as.length} := do
+  let blocks ← mergeJoinBlocks keyA keyB f as bs
+  build "mergeJoin" blocks as.length
 
 /-- Read a stream that fits in memory into a list. Throws `DevError.loadLength` if the
 number of records read is not `length s`. The list belongs to algorithm code and is not

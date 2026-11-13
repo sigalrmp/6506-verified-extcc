@@ -238,6 +238,12 @@ info: 'ExtCC.DevStream.sortBy' depends on axioms: [propext, Classical.choice, Qu
 #guard_msgs in
 #print axioms DevStream.sortBy
 
+/--
+info: 'ExtCC.DevStream.mergeJoin' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms DevStream.mergeJoin
+
 /-- info: 'ExtCC.wellFormed_empty' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms wellFormed_empty
