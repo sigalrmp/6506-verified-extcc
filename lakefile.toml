@@ -19,6 +19,10 @@ rev = "v4.35.0"
 [[lean_lib]]
 name = "ExtCC"
 
+# Workloads (random graphs) for tests and timing scripts (see `Workload.lean`).
+[[lean_lib]]
+name = "Workload"
+
 # Tests: `lake test` builds this library; each `#guard_msgs` check is a test.
 [[lean_lib]]
 name = "ExtCCTest"

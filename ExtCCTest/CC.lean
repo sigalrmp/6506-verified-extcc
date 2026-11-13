@@ -8,6 +8,8 @@ import ExtCCTest.ListInstance
 meta import ExtCCTest.ListInstance
 import ExtCCTest.Oracle
 meta import ExtCCTest.Oracle
+import Workload
+meta import Workload
 
 /-!
 # Tests: Algorithm CC on hand-built graphs
