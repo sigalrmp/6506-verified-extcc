@@ -23,6 +23,12 @@ name = "ExtCC"
 [[lean_lib]]
 name = "Workload"
 
+# Timing helper for scripts run with `lake env lean` (see `scripts/timing/Timing.lean`).
+# Not a default target; build with `lake build ExtCC Timing`.
+[[lean_lib]]
+name = "Timing"
+srcDir = "scripts/timing"
+
 # Tests: `lake test` builds this library; each `#guard_msgs` check is a test.
 [[lean_lib]]
 name = "ExtCCTest"

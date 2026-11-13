@@ -1,10 +1,11 @@
 import ExtCC.BaseCase
+import Timing
 
 /-!
 # Timing check: the base case updates its hash map in place
 
-Run with `lake env lean scripts/timing/BaseCase.lean` (after `lake build`). Not part of
-`lake test`: a slow run still passes, so this is a check to read, not a test that fails.
+Run with `lake build ExtCC Timing`, then `lake env lean scripts/timing/BaseCase.lean`.
+Not part of `lake test`: a slow run still passes, so this is a check to read, not a test that fails.
 
 `relaxEdge` must update the label map in place. If an `insert` ran while the old map was
 still referenced, Lean would copy the whole bucket array: O(|V|) per edge, O(|V|·|E|) per
@@ -21,18 +22,15 @@ pass.
   clearly worse than linear, showing that this check can tell the two apart.
 
 Times are from Lean's interpreter (slower than compiled code, but it follows the same
-in-place/copy rules, so the scaling is meaningful).
+in-place/copy rules, so the scaling is meaningful), measured with `timeIt`.
 -/
 
 open ExtCC
 
 /-- Time `baseForest` on the edge list `E` and print the result. -/
 def timeBase (name : String) (E : List (Nat × Nat)) : IO Unit := do
-  let t0 ← IO.monoMsNow
-  let F := baseForest E
-  -- Force the result before reading the clock.
-  let arcs := F.length
-  IO.println s!"{name}, |E| = {E.length}: {arcs} arcs, {(← IO.monoMsNow) - t0} ms"
+  let (F, ms) ← timeIt name (fun _ => baseForest E) (large := true)
+  IO.println s!"{name}, |E| = {E.length}: {F.length} arcs, {ms} ms"
 
 /-- Path 1 - 2 - ... - (n+1), listed from vertex 1 outwards. -/
 def favourablePath (n : Nat) : List (Nat × Nat) := (List.range n).map fun i => (i + 1, i + 2)
@@ -58,9 +56,8 @@ partial def fixLabelsCopying (E : List (Nat × Nat)) (lab : Std.HashMap Nat Nat)
 
 /-- Time the copying control on `E`. -/
 def timeCopying (E : List (Nat × Nat)) : IO Unit := do
-  let t0 ← IO.monoMsNow
-  let size := (fixLabelsCopying E ∅).size
-  IO.println s!"control (copying), |E| = {E.length}: {size} labels, {(← IO.monoMsNow) - t0} ms"
+  let (size, ms) ← timeIt "control" (fun _ => (fixLabelsCopying E ∅).size) (large := true)
+  IO.println s!"control (copying), |E| = {E.length}: {size} labels, {ms} ms"
 
 #eval do
   for n in [2000, 4000, 8000, 16000] do timeBase "favourable" (favourablePath n)
