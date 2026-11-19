@@ -14,5 +14,6 @@ public import ExtCC.Proofs.CCClosedForm
 public import ExtCC.Proofs.Contract
 public import ExtCC.Proofs.IO
 public import ExtCC.Proofs.Relabel
+public import ExtCC.Proofs.StarForest
 public import ExtCC.Relabel
 public import ExtCC.Stream

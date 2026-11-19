@@ -30,7 +30,7 @@ open MonadResult LawfulExtMem
 
 /-- r(x) in RL(F, I): the parent of `x` from the first arc `(p, x)` of `F`, or `x` itself
 if `x` is not a child in `F`. -/
-def parentOr (F : List (Nat × Nat)) (x : Nat) : Nat :=
+@[expose] def parentOr (F : List (Nat × Nat)) (x : Nat) : Nat :=
   match F.find? (fun a => a.2 == x) with
   | some (p, _) => p
   | none => x
