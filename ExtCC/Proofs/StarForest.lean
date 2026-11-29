@@ -1,6 +1,6 @@
 module
 
-public import ExtCC.BaseCase
+public import ExtCC.Proofs.Graph
 public import ExtCC.Proofs.Relabel
 import Mathlib.Data.List.Basic
 import Mathlib.Data.List.Nodup
@@ -75,6 +75,14 @@ theorem IsStarForest.parentOr_not_mem {F : List (Nat × Nat)} (h : IsStarForest 
     rw [h.parentOr_eq ha]
     exact h.2 a ha
   · rwa [parentOr_of_not_mem hx]
+
+/-- Relabeling by F maps x to x itself or to a vertex of F (any F). -/
+theorem parentOr_eq_or_mem (F : List (Nat × Nat)) (x : Nat) :
+    parentOr F x = x ∨ parentOr F x ∈ endpoints F := by
+  unfold parentOr
+  split
+  · next p c h => exact Or.inr (fst_mem_endpoints (List.mem_of_find?_eq_some h))
+  · exact Or.inl rfl
 
 /-- In a star forest, `parentOr F` is idempotent. -/
 theorem IsStarForest.parentOr_parentOr {F : List (Nat × Nat)} (h : IsStarForest F) (x : Nat) :

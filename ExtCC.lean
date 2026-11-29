@@ -9,10 +9,14 @@ public import ExtCC.Device.Instance
 public import ExtCC.ExtMem
 public import ExtCC.Laws
 public import ExtCC.Laws.TimeM
+public import ExtCC.Proofs.BaseCase
 public import ExtCC.Proofs.CCBound
 public import ExtCC.Proofs.CCClosedForm
+public import ExtCC.Proofs.CCStarForest
 public import ExtCC.Proofs.Contract
+public import ExtCC.Proofs.Graph
 public import ExtCC.Proofs.IO
+public import ExtCC.Proofs.NoStarLeaf
 public import ExtCC.Proofs.Relabel
 public import ExtCC.Proofs.StarForest
 public import ExtCC.Relabel
