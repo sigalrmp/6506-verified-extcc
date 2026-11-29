@@ -92,7 +92,8 @@ def deviceLower (P : Machine) : Costs :=
 /-- One graph on machine `P`: whether all the checks above pass, and the proof model's
 cost with `deviceLower`, the device's transfers, and the proof model's cost with
 `deviceUpper`. Each computation runs once. With c = 2, `deviceUpper` must equal
-`exactCosts` on the graph. -/
+`exactCosts` on the graph. The device's transfers plus the merge-join blocks it skipped
+must equal `deviceUpper` exactly, and so equal the charge when c = 2. -/
 def runOne (P : Machine) (M : Nat) [NeZero M] (E : List (Nat × Nat)) :
     Bool × Nat × Nat × Nat :=
   let (F, st) := runDevice P E
@@ -101,7 +102,8 @@ def runOne (P : Machine) (M : Nat) [NeZero M] (E : List (Nat × Nat)) :
   let lo := modelTimeWith P (deviceLower P) E
   let hi := modelTimeWith P (deviceUpper P) E
   let ok := P.M == M && F == some (runList M E) && dev ≤ charge && lo ≤ dev && dev ≤ hi &&
-    (P.c != 2 || hi == charge) && st.held == 0 && st.peak ≤ P.M
+    (P.c != 2 || hi == charge) && st.held == 0 && st.peak ≤ P.M &&
+    dev + st.skips == hi && (P.c != 2 || dev + st.skips == charge)
   (ok, lo, dev, hi)
 
 /-- All the checks above for `E` on machine `P`, whose memory is `M`. -/
@@ -132,3 +134,10 @@ def suiteOk (P : Machine) (M : Nat) [NeZero M] (totals : Nat × Nat × Nat) : Bo
 -- a single scan by far), and the transfers are a large fraction of the charge.
 #guard let (_, st) := runDevice c3 (randomGraph 7 40 40)
   st.reads > 100 && 2 * (st.reads + st.writes) ≥ modelTime c3 (randomGraph 7 40 40)
+
+-- Not vacuous: the device does skip merge-join blocks, and over the suite on `c3` the
+-- skips are exactly the gap between `deviceUpper` and the device in the pinned totals
+-- (72197 − 71245).
+#guard let (_, st) := runDevice c3 (randomGraph 7 40 40)
+  st.skips > 0
+#guard ((randomGraphSuite 30).map fun E => (runDevice c3 E).2.skips).sum == 72197 - 71245

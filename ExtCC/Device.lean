@@ -11,15 +11,15 @@ Its `ExtMem` instance, which runs algorithm code on it, is in `ExtCC/Device/Inst
 It is for benchmarks and is not proved lawful; its tests check it against the laws in
 `ExtCC/Laws.lean` and the charges in `ExtCC/Cost.lean`.
 
-`DevM` runs device code and counts block reads and writes, and the records held in
-device buffers with their peak (`DevStats`). Only the private helpers `readRaw`,
-`writeBlock`, `Writer.push`, `Writer.close` and `hold`/`release` update the counts, and
-every operation reads and writes stream data only through them, one block at a time.
-`peak` counts records in device buffers only; lists returned by `load` or passed to
-`store`, the base case's in-memory work, and the sorted copy that run formation makes of
-its buffer (`writeRun`) are not counted. So for the sort, `peak` is the memory of an
-in-place in-memory sort; this implementation holds up to about 2M records during run
-formation.
+`DevM` runs device code and counts block reads and writes, the records held in device
+buffers with their peak, and the blocks a merge-join skipped (`DevStats`). Only the
+private helpers `readRaw`, `writeBlock`, `Writer.push`, `Writer.close`, `hold`/`release`,
+and `mergeJoinBlocks` update the counts, and every operation reads and writes stream data
+only through them, one block at a time. `peak` counts records in device buffers only;
+lists returned by `load` or passed to `store`, the base case's in-memory work, and the
+sorted copy that run formation makes of its buffer (`writeRun`) are not counted. So for
+the sort, `peak` is the memory of an in-place in-memory sort; this implementation holds up
+to about 2M records during run formation.
 
 That each operation's output is well formed is not proved: `build` checks it at run time
 and throws `DevError.malformed` on failure. Likewise `load`'s exact length
@@ -41,6 +41,10 @@ structure DevStats where
   held : Nat := 0
   /-- The largest `held` has been. -/
   peak : Nat := 0
+  /-- Blocks of a merge-join's `bs` input that were never read, because `as` was used up
+  (or empty) first. Not transfers: the charge pays for a full scan of `bs`, and this
+  records how much of it the device didn't do. -/
+  skips : Nat := 0
 deriving Repr, DecidableEq, Inhabited
 
 /-- A failed runtime check on the device. -/
@@ -421,6 +425,8 @@ private def mergeJoinBlocks {β γ : Type} (keyA : α → Nat) (keyB : β → Na
       w ← w.push P.B (f a m)
     release blk.size
   release r.blk.size
+  -- `r.next` blocks of `bs` were read (each once); the rest were skipped.
+  modify fun st => { st with skips := st.skips + (bs.blocks.size - r.next) }
   w.close
 
 /-- `l` in blocks of `B` records, the last one partial. Uncharged. -/
@@ -469,7 +475,8 @@ def sortBy (key : α → Nat) (s : DevStream P α) :
 
 /-- Left outer merge-join, first match (as `ExtMem.mergeJoin`): each `a` of `as` gives
 `f a (some b)` for the first `b` of `bs` with `keyB b = keyA a`, or `f a none`. Needs both
-inputs sorted by their keys. Reads `bs` only as far as it needs. -/
+inputs sorted by their keys. Reads `bs` only as far as it needs, and counts the blocks of
+`bs` it never read in `skips`. -/
 def mergeJoin {β γ : Type} (keyA : α → Nat) (keyB : β → Nat) (f : α → Option β → γ)
     (as : DevStream P α) (bs : DevStream P β) :
     DevM {t : DevStream P γ // t.length = as.length} := do

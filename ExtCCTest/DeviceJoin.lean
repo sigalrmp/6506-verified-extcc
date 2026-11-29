@@ -10,7 +10,8 @@ On sorted inputs with duplicate keys on both sides, empty inputs, no matches and
 matches, `mergeJoin` must give exactly the first-match law of `ExtCC/Laws.lean`
 (`as.map fun a => f a (bs.find? fun b => keyB b == keyA a)`), a well-formed output,
 reads at most its charge (it may stop reading `bs` early), writes exactly ⌈|as|/B⌉,
-release every buffer, and peak at most 3B (a block of each input and the output block).
+reads + writes + skipped blocks of `bs` exactly equal to the charge, release every buffer,
+and peak at most 3B (a block of each input and the output block).
 -/
 
 open ExtCC
@@ -52,6 +53,8 @@ def joinOk (P : Machine) (as bs : List (Nat × Nat)) : Bool :=
   | (.ok u, st) =>
     u.toList == joinLaw as bs && u.wellFormed && u.length == as.length &&
       st.reads ≤ P.scan as.length + P.scan bs.length && st.writes == P.scan as.length &&
+      st.reads + st.writes + st.skips ==
+        P.scan as.length + P.scan bs.length + P.scan as.length &&
       st.held == 0 && st.peak ≤ 3 * P.B
   | (.error _, _) => false
 
@@ -85,7 +88,7 @@ def spaced (n step offset rep : Nat) : List (Nat × Nat) :=
     let ⟨t, _⟩ ← DevStream.ofList (P := j6) (spaced 4 1 0 1)
     let ⟨u, _⟩ ← DevStream.mergeJoin Prod.fst Prod.fst Prod.mk s t
     pure u).measure with
-  | (.ok _, st) => st.reads == 0 && st.writes == 0
+  | (.ok _, st) => st.reads == 0 && st.writes == 0 && st.skips == 2
   | (.error _, _) => false
 
 -- `bs` is read only as far as needed: every `a` key is below every `b` key, so only the
@@ -95,5 +98,5 @@ def spaced (n step offset rep : Nat) : List (Nat × Nat) :=
     let ⟨t, _⟩ ← DevStream.ofList (P := j6) (spaced 8 1 100 1)
     let ⟨u, _⟩ ← DevStream.mergeJoin Prod.fst Prod.fst Prod.mk s t
     pure u).measure with
-  | (.ok _, st) => st.reads == 2 + 1 && st.writes == 2
+  | (.ok _, st) => st.reads == 2 + 1 && st.writes == 2 && st.skips == 4 - 1
   | (.error _, _) => false
