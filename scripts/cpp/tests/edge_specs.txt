@@ -1,0 +1,134 @@
+gnm 2048 4096 0 true
+gnm 2048 4096 0 false
+gnm 819 4096 0 true
+gnm 819 4096 0 false
+gnm 409 4096 0 true
+gnm 409 4096 0 false
+gnm 204 4096 0 true
+gnm 204 4096 0 false
+grid 45 45 0 true
+grid 45 45 0 false
+cubes 16 8 8 1 0 true
+cubes 16 8 8 1 0 false
+path 4097 0 true
+path 4097 0 false
+gnm 2048 4096 1 true
+gnm 2048 4096 1 false
+gnm 819 4096 1 true
+gnm 819 4096 1 false
+gnm 409 4096 1 true
+gnm 409 4096 1 false
+gnm 204 4096 1 true
+gnm 204 4096 1 false
+grid 45 45 1 true
+grid 45 45 1 false
+cubes 16 8 8 1 1 true
+cubes 16 8 8 1 1 false
+path 4097 1 true
+path 4097 1 false
+gnm 8192 16384 0 true
+gnm 8192 16384 0 false
+gnm 3276 16384 0 true
+gnm 3276 16384 0 false
+gnm 1638 16384 0 true
+gnm 1638 16384 0 false
+gnm 819 16384 0 true
+gnm 819 16384 0 false
+grid 90 90 0 true
+grid 90 90 0 false
+cubes 16 16 16 1 0 true
+cubes 16 16 16 1 0 false
+path 16385 0 true
+path 16385 0 false
+gnm 8192 16384 1 true
+gnm 8192 16384 1 false
+gnm 3276 16384 1 true
+gnm 3276 16384 1 false
+gnm 1638 16384 1 true
+gnm 1638 16384 1 false
+gnm 819 16384 1 true
+gnm 819 16384 1 false
+grid 90 90 1 true
+grid 90 90 1 false
+cubes 16 16 16 1 1 true
+cubes 16 16 16 1 1 false
+path 16385 1 true
+path 16385 1 false
+gnm 32768 65536 0 true
+gnm 32768 65536 0 false
+gnm 13107 65536 0 true
+gnm 13107 65536 0 false
+gnm 6553 65536 0 true
+gnm 6553 65536 0 false
+gnm 3276 65536 0 true
+gnm 3276 65536 0 false
+grid 181 181 0 true
+grid 181 181 0 false
+cubes 16 32 32 1 0 true
+cubes 16 32 32 1 0 false
+path 65537 0 true
+path 65537 0 false
+gnm 32768 65536 1 true
+gnm 32768 65536 1 false
+gnm 13107 65536 1 true
+gnm 13107 65536 1 false
+gnm 6553 65536 1 true
+gnm 6553 65536 1 false
+gnm 3276 65536 1 true
+gnm 3276 65536 1 false
+grid 181 181 1 true
+grid 181 181 1 false
+cubes 16 32 32 1 1 true
+cubes 16 32 32 1 1 false
+path 65537 1 true
+path 65537 1 false
+gnm 131072 262144 0 true
+gnm 131072 262144 0 false
+gnm 52428 262144 0 true
+gnm 52428 262144 0 false
+gnm 26214 262144 0 true
+gnm 26214 262144 0 false
+gnm 13107 262144 0 true
+gnm 13107 262144 0 false
+grid 362 362 0 true
+grid 362 362 0 false
+cubes 16 64 64 1 0 true
+cubes 16 64 64 1 0 false
+path 262145 0 true
+path 262145 0 false
+gnm 131072 262144 1 true
+gnm 131072 262144 1 false
+gnm 52428 262144 1 true
+gnm 52428 262144 1 false
+gnm 26214 262144 1 true
+gnm 26214 262144 1 false
+gnm 13107 262144 1 true
+gnm 13107 262144 1 false
+grid 362 362 1 true
+grid 362 362 1 false
+cubes 16 64 64 1 1 true
+cubes 16 64 64 1 1 false
+path 262145 1 true
+path 262145 1 false
+grid 1 1 0 true
+grid 0 5 3 true
+grid 1 7 2 true
+grid 7 1 2 false
+grid 2 2 5 true
+path 0 0 true
+path 1 0 true
+path 2 4 true
+path 3 9 false
+cubes 3 5 4 2 0 true
+cubes 2 1 7 3 1 true
+cubes 1 6 6 3 2 false
+cubes 4 3 3 0 0 true
+gnm 2 1 0 true
+gnm 5 10 0 true
+gnm 5 10 3 false
+gnm 10 45 1 true
+gnm 10 40 2 true
+gnm 1000 3000 12345 true
+gnm 100000 5 99 false
+gnm 3 100 0 true
+gnm 2 5 1 false
