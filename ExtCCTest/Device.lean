@@ -58,8 +58,8 @@ def ofListOk (P : Machine) (n : Nat) : Bool :=
 
 /-! ## The runtime check rejects malformed blocks
 
-A `DevStream` carries its invariant, so the check is tested on raw blocks through
-`ofBlocks`, which uses the same `build` as every operation. -/
+A `DevStream` carries its invariant. Every operation builds its stream from a proof; only
+`ofBlocks`, which takes arbitrary blocks, checks them at run time (`build`), tested here. -/
 
 /-- Build a stream on `dev` from raw blocks; the error, if the check rejects them. -/
 def ofBlocksErr (blocks : Array (Array Nat)) (n : Nat) : Option DevError :=
@@ -87,9 +87,9 @@ def ofBlocksErr (blocks : Array (Array Nat)) (n : Nat) : Option DevError :=
 
 /-! ## `filterMap` -/
 
-/-- `filterMap f` on `[0, n)`: succeeds, same records as `List.filterMap`, passes the
-check, reads ⌈n/B⌉ blocks, writes ⌈n'/B⌉ for the n' records kept. Peak ≤ 2B: the input
-block and the output block. -/
+/-- `filterMap f` on `[0, n)`: succeeds, same records as `List.filterMap`, well formed
+(proved; checked here anyway), reads ⌈n/B⌉ blocks, writes ⌈n'/B⌉ for the n' records kept.
+Peak ≤ 2B: the input block and the output block. -/
 def filterMapOk (P : Machine) (f : Nat → Option Nat) (n : Nat) : Bool :=
   let l := List.range n
   let out := l.filterMap f
@@ -125,7 +125,7 @@ def evensHalved (x : Nat) : Option Nat := if x % 2 == 0 then some (x / 2) else n
 
 /-! ## `split` -/
 
-/-- `split` on `[0, n)`: succeeds, `take`/`drop` at ⌊n/2⌋, both pass the check, reads
+/-- `split` on `[0, n)`: succeeds, `take`/`drop` at ⌊n/2⌋, both well formed, reads
 ⌈n/B⌉ blocks, writes ⌈⌊n/2⌋/B⌉ + ⌈⌈n/2⌉/B⌉. Peak ≤ 3B: the input block and both
 output blocks. -/
 def splitOk (P : Machine) (n : Nat) : Bool :=
@@ -146,7 +146,7 @@ def splitOk (P : Machine) (n : Nat) : Bool :=
 
 /-! ## `append` -/
 
-/-- `append` of `[0, a)` and `[100, 100 + b)`: succeeds, `++`, passes the check, reads
+/-- `append` of `[0, a)` and `[100, 100 + b)`: succeeds, `++`, well formed, reads
 ⌈a/B⌉ + ⌈b/B⌉ blocks, writes ⌈(a + b)/B⌉. Peak ≤ 2B: an input block and the output
 block. -/
 def appendOk (P : Machine) (a b : Nat) : Bool :=
@@ -184,8 +184,9 @@ def loadOk (P : Machine) (n : Nat) (h : n ≤ P.M) : Bool :=
   loadOk dev 5 (by decide) && loadOk dev 6 (by decide)
 #guard loadOk dev3 2 (by decide) && loadOk dev3 7 (by decide) && loadOk dev3 9 (by decide)
 
-/-- `store` of `[0, n)`: succeeds, the records, passes the check, writes ⌈n/B⌉ blocks,
-reads nothing. Peak ≤ B: the output block (the list belongs to algorithm code). -/
+/-- `store` of `[0, n)`: succeeds, the records, well formed (proved; checked here
+anyway), writes ⌈n/B⌉ blocks, reads nothing. Peak ≤ B: the output block (the list
+belongs to algorithm code). -/
 def storeOk (P : Machine) (n : Nat) : Bool :=
   match (DevStream.store (P := P) (List.range n)).measure with
   | (.ok ⟨s, _⟩, st) =>
