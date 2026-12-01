@@ -37,7 +37,9 @@ case |F′| + |RL(F′, F₁)| = |F′| + |F₁| ≤ 2|G′| + 2|E₁| ≤ 2|E�
 bound needs this: step 5 sorts F₁ and F′, and the recurrence T(E) ≤ 2·T(⌈E/2⌉) + c·sort(E)
 (Lemma 4.1) only holds if the forests are O(|E|).
 
-Not yet proved: that the output is a star forest, and that it has the components of G.
+Proved: the output is a star forest whose vertices are vertices of G (`cc_starForest`,
+`ExtCC/Proofs/CCStarForest.lean`). Not yet proved: that its stars are the connected
+components of G.
 -/
 
 @[expose] public section

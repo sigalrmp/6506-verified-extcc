@@ -27,11 +27,12 @@ Termination: labels never increase, and a pass that reports a change
 strictly decreased at least one label, so the sum of the labels of all endpoints (a
 `Nat`) strictly decreases (`potential_relaxAll_lt`).
 
-Why the result is correct (not yet proved): at the fixpoint,
-every edge has equal labels at its endpoints (a pass meeting an edge with unequal labels
-would lower one), so labels are constant on each component. Each label is also a vertex
-of its own component, and r v ≤ v. So r v is the smallest vertex of v's component, `r` is
-idempotent, and no parent of the output is a child: the output is a star forest.
+Why the result is a star forest (proved: `baseForest_inv`, `ExtCC/Proofs/BaseCase.lean`):
+at the fixpoint, every edge has equal labels at its endpoints (a pass meeting an edge with
+unequal labels would lower one), so labels are constant on each component. Each label is
+also a vertex of its own component, so `r` is idempotent and no parent of the output is a
+child. (Since r v ≤ v, r v is moreover the smallest vertex of v's component; that is not
+proved.)
 
 Speed: each pass is O(|E|) expected hash-map operations, and the number of passes is at
 most about the largest component's diameter plus one (|V| in the worst case, a path).
