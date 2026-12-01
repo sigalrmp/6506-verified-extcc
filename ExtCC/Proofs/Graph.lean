@@ -68,4 +68,22 @@ theorem mem_endpoints_of_reach {E : List (Nat × Nat)} {u w : Nat} (huw : Reach 
     · exact snd_mem_endpoints hadj
     · exact fst_mem_endpoints hadj
 
+/-- Reachability is symmetric, since `Adj E` is. -/
+theorem Reach.symm {E : List (Nat × Nat)} {u w : Nat} (h : Reach E u w) : Reach E w u := by
+  induction h with
+  | refl => exact .refl
+  | tail _ hab ih => exact Relation.ReflTransGen.head (Or.symm hab) ih
+
+/-- Paths in G become paths in E if every edge of G (in either direction) does. -/
+theorem Reach.lift {G E : List (Nat × Nat)} (hadj : ∀ a b, Adj G a b → Reach E a b) {u w : Nat}
+    (h : Reach G u w) : Reach E u w := by
+  induction h with
+  | refl => exact .refl
+  | tail _ hab ih => exact ih.trans (hadj _ _ hab)
+
+/-- More edges, more paths. -/
+theorem Reach.mono {E E' : List (Nat × Nat)} (hE : ∀ e ∈ E, e ∈ E') {u w : Nat}
+    (h : Reach E u w) : Reach E' u w :=
+  h.lift fun _ _ hab => .single (Or.imp (hE _) (hE _) hab)
+
 end ExtCC
