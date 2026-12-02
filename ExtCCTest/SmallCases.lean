@@ -28,9 +28,9 @@ def arcLists4 : List (List (Nat × Nat)) :=
 /-- The star forests among `arcLists4` (61). -/
 def starForests4 : List (List (Nat × Nat)) := arcLists4.filter fun F => decide (IsStarForest F)
 
-/-- `contract F E₂` on the list instance, as a list. -/
-def runContract (F E₂ : List (Nat × Nat)) : List (Nat × Nat) :=
-  (Id.run (contract (S := TestStream 1) ⟨F⟩ ⟨E₂⟩)).1.toList
+/-- `contract F E` on the list instance, as a list. -/
+def runContract (F E : List (Nat × Nat)) : List (Nat × Nat) :=
+  (Id.run (contract (S := TestStream 1) ⟨F⟩ ⟨E⟩)).1.toList
 
 /-- `A`'s vertices are among `B`'s. -/
 def subVertices (A B : List (Nat × Nat)) : Bool :=

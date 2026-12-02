@@ -358,13 +358,13 @@ theorem ccBound_le_closed (P : Machine) (n : Nat) :
     _ = 200 * P.sort n * (1 + Nat.clog 2 (n ⌈/⌉ P.M)) := by ring
 
 /-- **I/O bound for Algorithm CC** (Lemma 4.1, with explicit constants): on the proof
-model, with every primitive within its charge (`WithinCharges P C`),
+model, with every primitive within its budget (`WithinBudget P C`),
 
 (cc E).time ≤ (200 + 64 · ⌈log₂ ⌈|E|/M⌉⌉) · sort(|E|).
 
 This is the paper's O(sort(E)·log₂(E/M)): `time_cc_le` (the recurrence) followed by
 `ccBound_le_affine` (its solution). See `ccBound_le_affine` for what 200 and 64 count. -/
-theorem time_cc_le_affine {P : Machine} {C : Costs} (hC : WithinCharges P C)
+theorem time_cc_le_affine {P : Machine} {C : Costs} (hC : WithinBudget P C)
     (E : ModelStream P C (Nat × Nat)) :
     (cc E).time ≤
       (200 + 64 * Nat.clog 2 (ExtMem.length E ⌈/⌉ P.M)) * P.sort (ExtMem.length E) :=
@@ -375,7 +375,7 @@ theorem time_cc_le_affine {P : Machine} {C : Costs} (hC : WithinCharges P C)
 (cc E).time ≤ 200 · sort(|E|) · (1 + ⌈log₂ ⌈|E|/M⌉⌉).
 
 Weaker than `time_cc_le_affine`. -/
-theorem time_cc_le_closed {P : Machine} {C : Costs} (hC : WithinCharges P C)
+theorem time_cc_le_closed {P : Machine} {C : Costs} (hC : WithinBudget P C)
     (E : ModelStream P C (Nat × Nat)) :
     (cc E).time ≤
       200 * P.sort (ExtMem.length E) * (1 + Nat.clog 2 (ExtMem.length E ⌈/⌉ P.M)) :=

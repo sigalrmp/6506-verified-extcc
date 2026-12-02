@@ -12,14 +12,23 @@ a vertex absent from the forest is its own root). Base case: if |E| ≤ M, solve
 
 1. Split E into E₁ (the first ⌊|E|/2⌋ edges) and E₂ = E \ E₁ (the rest).
 2. F₁ = CC(G₁), recursively, where G₁ = (V, E₁).
-3. G′ = G / F₁, computed from E₂ only (`contract`; see `ExtCC/Contract.lean` for this
-   deviation).
+3. G′ = G / F₁, computed from E₂ only (`contract F₁ E₂`; see below).
 4. F′ = CC(G′), recursively.
 5. CC(G) = F′ ∪ RL(F′, F₁): F′ itself, plus F₁'s arcs with each endpoint relabelled by
    its parent in F′, if it has one (`relabel`).
 
-What step 5 does to an F₁ arc (r, v), assuming F₁ and F′ are star forests (not yet
-proved):
+**Deviation from step 3 as written.** The paper contracts all of E; `cc` contracts only
+E₂. This gives |G′| ≤ |E₂| directly, which is what makes the second recursive call
+smaller. The paper's E₁ edges would become loops and be dropped, but only because F₁ is
+*complete*: both endpoints of every E₁ edge lie in the same star. So contracting only E₂
+is correct only because the first recursive call is: connectivity (Lemma 3.1,
+`cc_components`) uses that F₁ gives the endpoints of every E₁ edge the same root, which
+the induction supplies (`cc_edge_root`). The paper's version needs only that each star
+lies inside one component: an E₁ edge between two stars would survive into G′ and be
+handled there. The star-forest theorem does not depend on this.
+
+What step 5 does to an F₁ arc (r, v), given that F₁ and F′ are star forests (as the
+induction in `cc_starForest` establishes):
 * The leaf v does not occur in G′, since contraction replaced it by r. So v has no parent
   in F′ and keeps its label.
 * The root r is replaced by its parent in F′ if it has one. If r does not occur in G′
@@ -58,7 +67,7 @@ def cc {m S} [Monad m] [ExtMem m S] (E : S (Nat × Nat)) :
     let ⟨p, hp⟩ ← ExtMem.split E
     -- Step 2: F₁ = CC(G₁).
     let ⟨F₁, hF₁⟩ ← cc p.1
-    -- Step 3: G′ = (E \ E₁) contracted by F₁.
+    -- Step 3: G′ = E₂ contracted by F₁ (only E₂: see the module docstring).
     let ⟨G', hG'⟩ ← contract F₁ p.2
     -- Step 4: F′ = CC(G′).
     let ⟨F', hF'⟩ ← cc G'

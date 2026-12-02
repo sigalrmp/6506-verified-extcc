@@ -7,7 +7,8 @@ public import Mathlib.Logic.Relation
 # Edge lists
 
 Basic facts about graphs given as lists of edges (or arcs), used by the correctness proofs:
-membership in `endpoints` (the vertices of an edge list), and reachability.
+membership in `endpoints` (the vertices of an edge list), reachability, and when a root
+function describes the connected components (`root_eq_iff_reach`).
 
 `Adj E u w` says `u` and `w` are joined by an edge of `E` in either direction, and
 `Reach E` is its reflexive-transitive closure (Mathlib's `Relation.ReflTransGen`): `w` is
@@ -85,5 +86,27 @@ theorem Reach.lift {G E : List (Nat × Nat)} (hadj : ∀ a b, Adj G a b → Reac
 theorem Reach.mono {E E' : List (Nat × Nat)} (hE : ∀ e ∈ E, e ∈ E') {u w : Nat}
     (h : Reach E u w) : Reach E' u w :=
   h.lift fun _ _ hab => .single (Or.imp (hE _) (hE _) hab)
+
+/-! ## Root functions and components -/
+
+/-- A function that agrees across every edge agrees along every path: it is constant on
+connected components. -/
+theorem label_eq_of_reach {E : List (Nat × Nat)} {r : Nat → Nat}
+    (h : ∀ e ∈ E, r e.1 = r e.2) {u w : Nat} (huw : Reach E u w) : r u = r w := by
+  induction huw with
+  | refl => rfl
+  | tail _ hadj ih =>
+    rcases hadj with hadj | hadj
+    · exact ih.trans (h _ hadj)
+    · exact ih.trans (h _ hadj).symm
+
+/-- **Roots are components**, for any root function r: if every vertex reaches its root
+(S) and the ends of every edge have the same root (C), then two vertices have the same root
+exactly when they are connected. (C) makes roots constant along paths
+(`label_eq_of_reach`); by (S) and symmetry, u ⇝ r u = r v ⇜ v. -/
+theorem root_eq_iff_reach {E : List (Nat × Nat)} {r : Nat → Nat}
+    (hreach : ∀ x, Reach E x (r x)) (hedge : ∀ e ∈ E, r e.1 = r e.2) (u v : Nat) :
+    r u = r v ↔ Reach E u v :=
+  ⟨fun h => (hreach u).trans (h ▸ (hreach v).symm), label_eq_of_reach hedge⟩
 
 end ExtCC

@@ -11,7 +11,7 @@ Run with `lake build ExtCC Workload`, then
 `lake env lean scripts/timing/DeviceCharge.lean`. Not part of `lake test` (which checks the
 transfers against the proof model with device cost tables, in `ExtCCTest/DeviceCC.lean`).
 
-Runs `cc` on the device and on the proof model with `exactCosts`, on `randomGraphSuite 30`
+Runs `cc` on the device and on the proof model with `budget`, on `randomGraphSuite 30`
 (the graphs of `ExtCCTest/DeviceCC.lean`) and three 300-edge graphs, and prints, per
 machine, the total device transfers (reads + writes), the total charge `(cc E).time`,
 their ratio overall, the smallest and largest per-graph ratio, and the largest peak.
@@ -37,9 +37,9 @@ def runDevice (P : Machine) (E : List (Nat × Nat)) : DevStats :=
     let ⟨F, _⟩ ← cc s
     pure F.length).measure.2
 
-/-- The proof model's charge for `cc E` with `exactCosts` (without the initial `store`). -/
+/-- The proof model's charge for `cc E` with `budget` (without the initial `store`). -/
 def modelTime (P : Machine) (E : List (Nat × Nat)) : Nat :=
-  (cc (ExtMem.store (S := ModelStream P (exactCosts P)) E).ret.1).time
+  (cc (ExtMem.store (S := ModelStream P (budget P)) E).ret.1).time
 
 /-- Print the totals and ratios for machine `P` on the graphs `Es`. -/
 def report (name : String) (P : Machine) (Es : List (List (Nat × Nat))) : IO Unit := do

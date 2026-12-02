@@ -8,7 +8,7 @@ public import ExtCC.ExtMem
 Correctness proofs about generic algorithm code (`relabel`, `contract`, `cc`) need to know
 what each `ExtMem` operation *does*, not just its type. This file states that, for proofs
 only. Algorithm files do not import it, and their signatures only ask for
-`[Monad m] [ExtMem m S]`, so algorithm code still cannot read a stream or discard a charge.
+`[Monad m] [ExtMem m S]`, so algorithm code still cannot read a stream or discard a cost.
 
 Two classes:
 

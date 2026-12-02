@@ -19,7 +19,7 @@ records, for the device's machine:
 * the device's block reads and writes, the merge-join blocks it skipped (`DevStats.skips`:
   blocks of `bs` never read because `as` ran out; not transfers), and its peak (records held
   in device buffers);
-* the proof model's exact charge `(cc E).time` with `exactCosts`, only when |E| is at most
+* the proof model's exact charge `(cc E).time` with `budget`, only when |E| is at most
   a limit (the proof model's `mergeJoin` is a list lookup, so its run time is quadratic);
 * `ccBound P |E|` (the recurrence, proved ≥ the charge by `time_cc_le`) and the closed form
   (200 + 64·d)·sort(|E|) with d = ⌈log₂⌈|E|/M⌉⌉ (`time_cc_le_affine`);
@@ -84,9 +84,9 @@ def deviceRun (P : Machine) (E : List (Nat × Nat)) : Except DevError Nat × Dev
     let ⟨F, _⟩ ← cc s
     pure F.length).measure
 
-/-- The proof model's charge for `cc E` with `exactCosts`, without the initial `store`. -/
+/-- The proof model's charge for `cc E` with `budget`, without the initial `store`. -/
 def modelCharge (P : Machine) (E : List (Nat × Nat)) : Nat :=
-  (cc (ExtMem.store (S := ModelStream P (exactCosts P)) E).ret.1).time
+  (cc (ExtMem.store (S := ModelStream P (budget P)) E).ret.1).time
 
 /-- The closed form's d = ⌈log₂⌈n/M⌉⌉ (`time_cc_le_affine`), computed from n and M. It is
 not a measured recursion depth: the recursion on G′ can stop earlier when contraction

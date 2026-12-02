@@ -14,12 +14,12 @@ It follows from two invariants of r with respect to E:
 * (C) the two ends of every edge have the same root: `r e.1 = r e.2` for `e ∈ E`.
 
 (C) gives Reach → same root, since roots are then constant along paths
-(`label_eq_of_reach`); (S) gives the converse, through u ⇝ r u = r v ⇜ v.
+(`label_eq_of_reach`); (S) gives the converse, through u ⇝ r u = r v ⇜ v
+(`root_eq_iff_reach`, in `ExtCC/Proofs/Graph.lean`).
 
 Each invariant is proved by strong induction on |E|, as for `cc_starForest`, from:
-* the base case: on its vertices, `parentOr (baseForest E)` is the fixpoint labels
-  (`parentOr_baseForest`), so (S) and (C) come from `reach_label_final` and
-  `label_eq_of_stable`;
+* the base case: (S) and (C) for `baseForest` (`reach_parentOr_baseForest`,
+  `parentOr_baseForest_edge`, in `ExtCC/Proofs/BaseCase.lean`);
 * a recursive step: the root function of step 5's output F′ ∪ RL(F′, F₁) is r′ ∘ r₁, with
   r₁ = `parentOr F₁` and r′ = `parentOr F′` (`parentOr_step`, `parentOr_step_stream`);
   then contraction preserves the invariants (Lemma 3.1): for (C), an edge of E₂ becomes an
@@ -45,50 +45,6 @@ theorem IsStarForest.parentOr_perm {A B : List (Nat × Nat)} (h : IsStarForest A
   · obtain ⟨a, ha, rfl⟩ := List.mem_map.mp hx
     rw [h.parentOr_eq ha, (h.perm p).parentOr_eq (p.mem_iff.mp ha)]
   · rw [parentOr_of_not_mem hx, parentOr_of_not_mem (fun hB => hx ((p.map _).mem_iff.mpr hB))]
-
-/-- **Roots are components**, for any root function r: if every vertex reaches its root
-(S) and the ends of every edge have the same root (C), then two vertices have the same root
-exactly when they are connected. (C) makes roots constant along paths
-(`label_eq_of_reach`); by (S) and symmetry, u ⇝ r u = r v ⇜ v. -/
-theorem root_eq_iff_reach {E : List (Nat × Nat)} {r : Nat → Nat}
-    (hreach : ∀ x, Reach E x (r x)) (hedge : ∀ e ∈ E, r e.1 = r e.2) (u v : Nat) :
-    r u = r v ↔ Reach E u v :=
-  ⟨fun h => (hreach u).trans (h ▸ (hreach v).symm), label_eq_of_reach hedge⟩
-
-/-! ## The base case -/
-
-/-- On the vertices of E, the root function of the base case's forest is the fixpoint
-labels: a vertex with r v ≠ v has the arc (r v, v), and one with r v = v is no child. -/
-theorem parentOr_baseForest {E : List (Nat × Nat)} {v : Nat} (hv : v ∈ endpoints E) :
-    parentOr (baseForest E) v = label (fixLabels E ∅) v := by
-  by_cases hr : label (fixLabels E ∅) v = v
-  · rw [hr]
-    apply parentOr_of_not_mem
-    rw [baseForest_eq, map_snd_filterMap_rootArc, List.mem_filter]
-    simp [hr]
-  · have ha : (label (fixLabels E ∅) v, v) ∈ baseForest E := by
-      rw [baseForest_eq]
-      exact List.mem_filterMap.mpr ⟨v, mem_vertices.mpr hv, by simp [rootArc, hr]⟩
-    exact (baseForest_inv E).1.parentOr_eq ha
-
-/-- (S) for the base case: every vertex reaches its root. On a vertex of E the root is its
-label (`reach_label_final`); any other vertex is no child, so it is its own root. -/
-theorem reach_parentOr_baseForest (E : List (Nat × Nat)) (x : Nat) :
-    Reach E x (parentOr (baseForest E) x) := by
-  by_cases hx : x ∈ endpoints E
-  · rw [parentOr_baseForest hx]
-    exact reach_label_final E x
-  · have : x ∉ (baseForest E).map Prod.snd := fun h =>
-      hx ((baseForest_inv E).2 (mem_endpoints_of_mem_map_snd h))
-    rw [parentOr_of_not_mem this]
-    exact Relation.ReflTransGen.refl
-
-/-- (C) for the base case: the ends of every edge have the same root, since at the
-fixpoint labels agree across every edge (`label_eq_of_stable`). -/
-theorem parentOr_baseForest_edge {E : List (Nat × Nat)} {e : Nat × Nat} (he : e ∈ E) :
-    parentOr (baseForest E) e.1 = parentOr (baseForest E) e.2 := by
-  rw [parentOr_baseForest (fst_mem_endpoints he), parentOr_baseForest (snd_mem_endpoints he)]
-  exact label_eq_of_stable (relaxAll_fixLabels E ∅) e he
 
 /-! ## The root function of a recursive step -/
 

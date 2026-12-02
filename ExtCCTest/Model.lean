@@ -12,7 +12,7 @@ import ExtCC.Laws
 # Tests: the proof-model instance runs
 
 `ModelStream P C` with `TimeM ℕ` is computable, so generic code runs on it. These tests
-check that each operation tested charges what `exactCosts` says, and that `cc` on the
+check that each operation tested charges what `budget` says, and that `cc` on the
 proof model computes exactly the same forest as on the list test instance (both
 implement the same list operations, so the outputs should be equal as lists, not just
 up to permutation). Also: the lawful instance uses only standard axioms.
@@ -32,14 +32,14 @@ def small : Machine :=
     B_pos := by decide, two_le_k := by decide, two_le_c := by decide,
     B_dvd_M := by decide, merge_fits := by decide }
 
-/-- Streams on `tiny`, charged exactly. -/
-abbrev TinyS := ModelStream tiny (exactCosts tiny)
-/-- Streams on `small`, charged exactly. -/
-abbrev SmallS := ModelStream small (exactCosts small)
+/-- Streams on `tiny`, each operation costing exactly its budget. -/
+abbrev TinyS := ModelStream tiny (budget tiny)
+/-- Streams on `small`, each operation costing exactly its budget. -/
+abbrev SmallS := ModelStream small (budget small)
 
 example : ExtMem (TimeM ℕ) SmallS := inferInstance
 
-/-! ## Charges, on `small` (⌈n/2⌉ blocks per scan) -/
+/-! ## Costs, on `small` (⌈n/2⌉ blocks per scan) -/
 
 -- `store` of 5 records: ⌈5/2⌉ = 3.
 #guard (ExtMem.store (S := SmallS) [1, 2, 3, 4, 5]).time == 3

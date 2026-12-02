@@ -3,11 +3,11 @@ module
 import ExtCC.Cost
 
 /-!
-# Tests: machine parameters and charges
+# Tests: machine parameters and budgets
 
 The constraints in `Machine` can be met, including by the smallest machine they allow;
-the charges have the expected values on a small machine; `WithinCharges` holds for the
-exact charges and fails for a cost that exceeds them.
+scans, sorts and budgets have the expected values on a small machine; `WithinBudget`
+holds for the budgets themselves and fails for a cost that exceeds them.
 -/
 
 open ExtCC
@@ -43,10 +43,10 @@ example : small.sort 72 = 216 := by decide
 -- Ten runs > 3², three merge passes: 2 · 40 · (1 + 3).
 example : small.sort 80 = 320 := by decide
 
-/-! ## `WithinCharges` -/
+/-! ## `WithinBudget` -/
 
-example : WithinCharges small (exactCosts small) := exactCosts_within small
+example : WithinBudget small (budget small) := budget_within small
 
--- A load that costs one block more than its charge violates the hypothesis.
-example : ¬ WithinCharges small { exactCosts small with load := fun i => small.scan i + 1 } :=
+-- A load that costs one block more than its budget violates the hypothesis.
+example : ¬ WithinBudget small { budget small with load := fun i => small.scan i + 1 } :=
   fun h => absurd (h.load 0) (by decide)

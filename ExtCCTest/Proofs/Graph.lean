@@ -5,8 +5,8 @@ import ExtCC.Proofs.Graph
 /-!
 # Tests: edge lists
 
-Axioms pinned for the endpoint and reachability lemmas (incl. `Reach.symm`, `lift`, `mono`),
-and small instances.
+Axioms pinned for the endpoint and reachability lemmas (incl. `Reach.symm`, `lift`, `mono`,
+`label_eq_of_reach`, `root_eq_iff_reach`), and small instances.
 -/
 
 open ExtCC
@@ -55,3 +55,11 @@ example : Reach [(2, 1), (5, 6), (2, 3)] 1 3 := reach_path.mono (by simp)
 /-- info: 'ExtCC.Reach.mono' does not depend on any axioms -/
 #guard_msgs in
 #print axioms Reach.mono
+
+/-- info: 'ExtCC.label_eq_of_reach' does not depend on any axioms -/
+#guard_msgs in
+#print axioms label_eq_of_reach
+
+/-- info: 'ExtCC.root_eq_iff_reach' does not depend on any axioms -/
+#guard_msgs in
+#print axioms root_eq_iff_reach

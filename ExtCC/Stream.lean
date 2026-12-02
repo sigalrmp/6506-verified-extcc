@@ -22,7 +22,7 @@ open Cslib.Algorithms.Lean (TimeM)
 
 /-- The proof model's stream of records, on machine `P` with operation costs `C`. `P` and
 `C` are not used by the data; they are there so that the stream type determines the
-`ExtMem` instance (memory size and charges). -/
+`ExtMem` instance (memory size and costs). -/
 structure ModelStream (P : Machine) (C : Costs) (α : Type) where
   /-- The stream's records. -/
   contents : List α

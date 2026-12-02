@@ -156,15 +156,15 @@ def levels (P : Machine) (n : Nat) : Nat :=
 
 /-! ## Closed form -/
 
-example (P : Machine) (E : ModelStream P (exactCosts P) (Nat × Nat)) :
+example (P : Machine) (E : ModelStream P (budget P) (Nat × Nat)) :
     (cc E).time ≤
       (200 + 64 * Nat.clog 2 (ExtMem.length E ⌈/⌉ P.M)) * P.sort (ExtMem.length E) :=
-  time_cc_le_affine (exactCosts_within P) E
+  time_cc_le_affine (budget_within P) E
 
-example (P : Machine) (E : ModelStream P (exactCosts P) (Nat × Nat)) :
+example (P : Machine) (E : ModelStream P (budget P) (Nat × Nat)) :
     (cc E).time ≤
       200 * P.sort (ExtMem.length E) * (1 + Nat.clog 2 (ExtMem.length E ⌈/⌉ P.M)) :=
-  time_cc_le_closed (exactCosts_within P) E
+  time_cc_le_closed (budget_within P) E
 
 /-- sort(n)·(1 + ⌈log₂ ⌈n/M⌉⌉), the closed form without its constant. -/
 def sortLog (P : Machine) (n : Nat) : Nat := P.sort n * (1 + Nat.clog 2 (n ⌈/⌉ P.M))

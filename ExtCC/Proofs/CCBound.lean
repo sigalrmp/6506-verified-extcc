@@ -6,7 +6,7 @@ public import ExtCC.Proofs.IO
 /-!
 # I/O bound for Algorithm CC: the recurrence
 
-The cost of `cc E` on the proof model, under `WithinCharges P C`, bounded by Lemma 4.1's
+The cost of `cc E` on the proof model, under `WithinBudget P C`, bounded by Lemma 4.1's
 recurrence T(E) ≤ 2·T(⌈E/2⌉) + O(sort(E)) with explicit constants (`time_cc_le`). The
 closed form of T is not proved here.
 
@@ -21,7 +21,7 @@ input G′ has *at most* ⌈n/2⌉ edges, a number that depends on the data (how
 contraction drops).
 
 Proofs: `rw [cc]` unfolds one call, `simp` with the cost lemmas gives the exact cost as a
-sum, and `omega` bounds each term by its charge; `time_cc_le` is a strong induction on |E|.
+sum, and `omega` bounds each term by its budget; `time_cc_le` is a strong induction on |E|.
 -/
 
 public section
@@ -30,12 +30,12 @@ namespace ExtCC
 
 open Cslib.Algorithms.Lean
 
-/-- Charge for the base case on n edges: `load` reads n edges, `store` writes the forest,
+/-- Budget for the base case on n edges: `load` reads n edges, `store` writes the forest,
 which has at most 2n arcs (`length_baseForest_le`). -/
 @[expose] def baseCost (P : Machine) (n : Nat) : Nat :=
   P.scan n + P.scan (2 * n)
 
-/-- ov(n): the charge for one recursive step of `cc` on n > M edges, apart from the two
+/-- ov(n): the budget for one recursive step of `cc` on n > M edges, apart from the two
 recursive calls. One group of terms per operation, with h = ⌈n/2⌉ = n - ⌊n/2⌋ and each
 stream length bounded in terms of n:
 
@@ -85,21 +85,22 @@ theorem baseCost_le_stepCost (P : Machine) (n : Nat) : baseCost P n ≤ stepCost
   omega
 
 /-- **Base case cost.** `baseCase E` costs at most `baseCost P |E|`. -/
-theorem time_baseCase_le {P : Machine} {C : Costs} (hC : WithinCharges P C)
+theorem time_baseCase_le {P : Machine} {C : Costs} (hC : WithinBudget P C)
     (E : ModelStream P C (Nat × Nat)) (h : ExtMem.length E ≤ ExtMem.memSize (ModelStream P C)) :
     (baseCase E h).time ≤ baseCost P (ExtMem.length E) := by
   have hF : (baseForest (ExtMem.load E h).ret.1).length ≤ 2 * ExtMem.length E := by
     simpa using length_baseForest_le (ExtMem.load E h).ret.1
   simp only [baseCase, TimeM.time_bind, TimeM.time_pure, ModelStream.time_load,
     ModelStream.time_store]
-  have := hC.load (ExtMem.length E)
-  have := hC.store (baseForest (ExtMem.load E h).ret.1).length
+  have hl := hC.load (ExtMem.length E)
+  have hs := hC.store (baseForest (ExtMem.load E h).ret.1).length
+  simp only [budget] at hl hs
   have := P.scan_mono hF
   unfold baseCost
   omega
 
 /-- **`cc` in the base case** (|E| ≤ M): at most `baseCost P |E|`. -/
-theorem time_cc_base_le {P : Machine} {C : Costs} (hC : WithinCharges P C)
+theorem time_cc_base_le {P : Machine} {C : Costs} (hC : WithinBudget P C)
     (E : ModelStream P C (Nat × Nat)) (h : ExtMem.length E ≤ P.M) :
     (cc E).time ≤ baseCost P (ExtMem.length E) := by
   have h' : ExtMem.length E ≤ ExtMem.memSize (ModelStream P C) := h
@@ -112,7 +113,7 @@ of its two recursive calls, `cc E₁` and `cc G′`, plus `stepCost P n`. E₁ h
 ⌊n/2⌋ edges; G′ has at most ⌈n/2⌉ (fewer if contraction drops loops, which depends on
 the data). The existential keeps only these lengths; the witnesses are the streams `cc`
 recurses on. -/
-theorem time_cc_step_le {P : Machine} {C : Costs} (hC : WithinCharges P C)
+theorem time_cc_step_le {P : Machine} {C : Costs} (hC : WithinBudget P C)
     (E : ModelStream P C (Nat × Nat)) (h : P.M < ExtMem.length E) :
     ∃ E₁ G' : ModelStream P C (Nat × Nat),
       ExtMem.length E₁ = ExtMem.length E / 2 ∧
@@ -145,12 +146,13 @@ theorem time_cc_step_le {P : Machine} {C : Costs} (hC : WithinCharges P C)
     simp only [h', ↓reduceDIte, TimeM.time_bind, TimeM.time_pure, ModelStream.time_split,
       ModelStream.time_append]
     rfl
-  -- Each operation within its charge.
+  -- Each operation within its budget.
   have hsplit := hC.split n (n / 2) (n - n / 2)
   have hcon := time_contract_le hC F₁ E₂
   have hrel := time_relabel_le hC F' F₁
   have happ := hC.append (ExtMem.length F') (ExtMem.length R)
     (ExtMem.length F' + ExtMem.length R)
+  simp only [budget] at hsplit happ
   -- Replace each length by its bound in terms of n.
   have hF₁n : ExtMem.length F₁ ≤ n := by omega
   have hF'n : ExtMem.length F' ≤ 2 * (n - n / 2) := by omega
@@ -205,12 +207,12 @@ theorem ccBound_mono (P : Machine) {a b : Nat} (h : a ≤ b) : ccBound P a ≤ c
         have := stepCost_mono P h
         omega
 
-/-- **I/O bound for Algorithm CC, as a recurrence** (Lemma 4.1): under `WithinCharges P C`,
+/-- **I/O bound for Algorithm CC, as a recurrence** (Lemma 4.1): under `WithinBudget P C`,
 `cc E` costs at most T(|E|) = `ccBound P |E|`. This is the paper's
 T(E) ≤ 2·T(⌈E/2⌉) + O(sort(E)) with the recursion stopping once E ≤ M, with ov(E) =
 `stepCost` and the base case `baseCost`. Both recursive calls are on at most ⌈|E|/2⌉
 edges (`time_cc_step_le`), and T is monotone (`ccBound_mono`). -/
-theorem time_cc_le {P : Machine} {C : Costs} (hC : WithinCharges P C)
+theorem time_cc_le {P : Machine} {C : Costs} (hC : WithinBudget P C)
     (E : ModelStream P C (Nat × Nat)) : (cc E).time ≤ ccBound P (ExtMem.length E) := by
   suffices h : ∀ n (E : ModelStream P C (Nat × Nat)), ExtMem.length E = n →
       (cc E).time ≤ ccBound P n from h _ E rfl

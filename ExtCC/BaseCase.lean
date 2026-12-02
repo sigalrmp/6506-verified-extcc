@@ -285,7 +285,7 @@ theorem length_baseForest_le (E : List (Nat × Nat)) : (baseForest E).length ≤
 /-! ## The base case on streams -/
 
 /-- The base case, for an edge stream that fits in memory: load it, compute the star
-forest in memory, store the result. Charged one scan for the load and one for the store. -/
+forest in memory, store the result. Budget: one scan for the load and one for the store. -/
 def baseCase {m S} [Monad m] [ExtMem m S] (E : S (Nat × Nat))
     (h : ExtMem.length E ≤ ExtMem.memSize S) :
     m {F : S (Nat × Nat) // ExtMem.length F ≤ 2 * ExtMem.length E} := do

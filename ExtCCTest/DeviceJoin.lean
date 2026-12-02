@@ -9,8 +9,8 @@ meta import ExtCC.Device
 On sorted inputs with duplicate keys on both sides, empty inputs, no matches and all
 matches, `mergeJoin` must give exactly the first-match law of `ExtCC/Laws.lean`
 (`as.map fun a => f a (bs.find? fun b => keyB b == keyA a)`), a well-formed output,
-reads at most its charge (it may stop reading `bs` early), writes exactly ⌈|as|/B⌉,
-reads + writes + skipped blocks of `bs` exactly equal to the charge, release every buffer,
+reads at most its budget (it may stop reading `bs` early), writes exactly ⌈|as|/B⌉,
+reads + writes + skipped blocks of `bs` exactly equal to the budget, release every buffer,
 and peak at most 3B (a block of each input and the output block).
 -/
 

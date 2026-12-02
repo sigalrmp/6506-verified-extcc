@@ -15,7 +15,7 @@ import ExtCC.Stream
 For each operation, on every input length up to a bound (empty streams, exact multiples of
 B and partial last blocks all occur): the run succeeds, the result agrees with the
 operation's law in `ExtCC/Laws.lean`, outputs pass `wellFormed`, the blocks read and
-written equal the scan charges of the inputs and outputs exactly, every buffer is
+written equal the scans of the inputs and outputs exactly (the operation's budget), every buffer is
 released at the end (`held = 0`), and the peak of buffered records stays within a stated
 number of blocks. Inputs are built with
 the uncharged `ofList` in the same run. Also: malformed blocks are rejected with a pinned

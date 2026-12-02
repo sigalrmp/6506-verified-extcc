@@ -21,8 +21,8 @@ machines:
 * the forest is exactly the one the list test instance gives (both implement the same
   laws, so the outputs are equal as lists);
 * the device's block transfers (reads + writes) are at most the proof model's charge
-  `(cc E).time` with `exactCosts` on the same graph: the device stays within the charges
-  on the whole algorithm;
+  `(cc E).time` with `budget` on the same graph: the device stays within it on the
+  whole algorithm;
 * more precisely, the transfers lie between two runs of the proof model with cost tables
   that describe the device (`deviceUpper`, `deviceLower`): every device operation
   transfers exactly a scan of each stream it touches (a sort: one read and one write of
@@ -74,14 +74,14 @@ def runList (M : Nat) [NeZero M] (E : List (Nat × Nat)) : List (Nat × Nat) :=
 def modelTimeWith (P : Machine) (C : Costs) (E : List (Nat × Nat)) : Nat :=
   (cc (ExtMem.store (S := ModelStream P C) E).ret.1).time
 
-/-- The proof model's charge for `cc E` with `exactCosts`. -/
-def modelTime (P : Machine) (E : List (Nat × Nat)) : Nat := modelTimeWith P (exactCosts P) E
+/-- The proof model's charge for `cc E` with `budget`. -/
+def modelTime (P : Machine) (E : List (Nat × Nat)) : Nat := modelTimeWith P (budget P) E
 
-/-- What the device does: `exactCosts`, except that a sort reads and writes every block
+/-- What the device does: `budget`, except that a sort reads and writes every block
 once per pass (run formation plus one pass per merge level), whatever `c` is; and
 `mergeJoin` reads all of `bs`, the most it can. -/
 def deviceUpper (P : Machine) : Costs :=
-  { exactCosts P with sortBy := fun i _ => 2 * P.scan i * (1 + Nat.clog P.k (i ⌈/⌉ P.M)) }
+  { budget P with sortBy := fun i _ => 2 * P.scan i * (1 + Nat.clog P.k (i ⌈/⌉ P.M)) }
 
 /-- As `deviceUpper`, but `mergeJoin` reads only `as` and, if both inputs are nonempty,
 the first block of `bs`: the least it can. -/
@@ -92,7 +92,7 @@ def deviceLower (P : Machine) : Costs :=
 /-- One graph on machine `P`: whether all the checks above pass, and the proof model's
 cost with `deviceLower`, the device's transfers, and the proof model's cost with
 `deviceUpper`. Each computation runs once. With c = 2, `deviceUpper` must equal
-`exactCosts` on the graph. The device's transfers plus the merge-join blocks it skipped
+`budget` on the graph. The device's transfers plus the merge-join blocks it skipped
 must equal `deviceUpper` exactly, and so equal the charge when c = 2. -/
 def runOne (P : Machine) (M : Nat) [NeZero M] (E : List (Nat × Nat)) :
     Bool × Nat × Nat × Nat :=
@@ -117,7 +117,7 @@ def suiteOk (P : Machine) (M : Nat) [NeZero M] (totals : Nat × Nat × Nat) : Bo
   rs.all (·.1) &&
     ((rs.map (·.2.1)).sum, (rs.map (·.2.2.1)).sum, (rs.map (·.2.2.2)).sum) == totals
 
--- Pinned totals (lower, device, upper). With c = 2 the upper table equals `exactCosts`
+-- Pinned totals (lower, device, upper). With c = 2 the upper table equals `budget`
 -- (checked per graph in `runOne`); with c = 3 (`c9`) the charge is 14028, so the gap to it
 -- is the sort constant, not the device.
 #guard suiteOk c3 3 (68295, 71245, 72197)

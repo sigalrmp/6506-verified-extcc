@@ -10,7 +10,7 @@ import Std.Tactic.Do
 blocks of `P.B` records of type `α`, all full except a nonempty last one (`WellFormed`).
 Its `ExtMem` instance, which runs algorithm code on it, is in `ExtCC/Device/Instance.lean`.
 It is for benchmarks and is not proved lawful; its tests check it against the laws in
-`ExtCC/Laws.lean` and the charges in `ExtCC/Cost.lean`.
+`ExtCC/Laws.lean` and the budgets in `ExtCC/Cost.lean`.
 
 `DevM` runs device code and counts block reads and writes, the records held in device
 buffers with their peak, and the blocks a merge-join skipped (`DevStats`). Only the
@@ -45,8 +45,8 @@ structure DevStats where
   /-- The largest `held` has been. -/
   peak : Nat := 0
   /-- Blocks of a merge-join's `bs` input that were never read, because `as` was used up
-  (or empty) first. Not transfers: the charge pays for a full scan of `bs`, and this
-  records how much of it the device didn't do. -/
+  (or empty) first. Not transfers: the budget covers a full scan of `bs`, and this
+  records how much of it the device didn't use. -/
   skips : Nat := 0
 deriving Repr, DecidableEq, Inhabited
 
@@ -320,7 +320,7 @@ end WellFormedProofs
 /-! ### The operations' loops
 
 Each reads every block of its inputs once, releasing it when done, and writes each output
-through a `Writer`: ⌈n/B⌉ transfers per stream of n records, the operation's charge in
+through a `Writer`: ⌈n/B⌉ transfers per stream of n records, the operation's budget in
 `ExtCC/Cost.lean`. In memory: one input block and one block per output. -/
 
 section WellFormedProofs

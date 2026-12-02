@@ -6,8 +6,8 @@ meta import ExtCC.Proofs.CCBound
 /-!
 # Tests: `cc`'s I/O bound as a recurrence
 
-Each theorem uses only Lean's standard axioms and applies with `exactCosts`. Numeric
-checks: the actual cost of `cc` on the proof model, with exact charges, against
+Each theorem uses only Lean's standard axioms and applies with `budget`. Numeric
+checks: the actual cost of `cc` on the proof model, with costs equal to the budgets, against
 `baseCost` (|E| ≤ M) and against one level of the recurrence,
 2·baseCost(⌈n/2⌉) + stepCost(n) (M < |E| ≤ 2M, so both recursive calls are base cases),
 and against `ccBound` on graphs that recurse at least two levels.
@@ -45,19 +45,19 @@ open ExtCC Cslib.Algorithms.Lean
 #guard_msgs in
 #print axioms time_cc_step_le
 
-/-! ## With the exact charges -/
+/-! ## With costs equal to the budgets -/
 
-example (P : Machine) (E : ModelStream P (exactCosts P) (Nat × Nat))
+example (P : Machine) (E : ModelStream P (budget P) (Nat × Nat))
     (h : ExtMem.length E ≤ P.M) : (cc E).time ≤ baseCost P (ExtMem.length E) :=
-  time_cc_base_le (exactCosts_within P) E h
+  time_cc_base_le (budget_within P) E h
 
-example (P : Machine) (E : ModelStream P (exactCosts P) (Nat × Nat))
+example (P : Machine) (E : ModelStream P (budget P) (Nat × Nat))
     (h : P.M < ExtMem.length E) :
-    ∃ E₁ G' : ModelStream P (exactCosts P) (Nat × Nat),
+    ∃ E₁ G' : ModelStream P (budget P) (Nat × Nat),
       ExtMem.length E₁ = ExtMem.length E / 2 ∧
       ExtMem.length G' ≤ ExtMem.length E - ExtMem.length E / 2 ∧
       (cc E).time ≤ (cc E₁).time + (cc G').time + stepCost P (ExtMem.length E) :=
-  time_cc_step_le (exactCosts_within P) E h
+  time_cc_step_le (budget_within P) E h
 
 -- A step costs at least a base case on the same size, for any machine.
 example (P : Machine) (n : Nat) : baseCost P n ≤ stepCost P n := baseCost_le_stepCost P n
@@ -70,8 +70,8 @@ def tinyM : Machine :=
     B_pos := by decide, two_le_k := by decide, two_le_c := by decide,
     B_dvd_M := by decide, merge_fits := by decide }
 
-/-- Streams on `tinyM`, charged exactly. -/
-abbrev TinyMS := ModelStream tinyM (exactCosts tinyM)
+/-- Streams on `tinyM`, each operation costing exactly its budget. -/
+abbrev TinyMS := ModelStream tinyM (budget tinyM)
 
 /-- The cost of `cc E` alone on `tinyM` (the initial `store` subtracted). -/
 def ccTime (E : List (Nat × Nat)) : Nat :=
@@ -99,7 +99,7 @@ def oneLevel (n : Nat) : Nat := 2 * baseCost tinyM (n - n / 2) + stepCost tinyM 
 #guard ccTime [(1, 2), (2, 3), (1, 2), (2, 3)] ≤ oneLevel 4
 
 -- Pinned numbers for the 6-cycle: actual cost 107, one-level bound 228 (= 2·9 + 210).
--- The slack comes mostly from `stepCost` charging forests at their worst-case size
+-- The slack comes mostly from `stepCost` budgeting for forests at their worst-case size
 -- (|F| ≤ 2|E|); a cycle's forests are much smaller.
 #guard (ccTime [(1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (6, 1)], baseCost tinyM 3,
   stepCost tinyM 6) == (107, 9, 210)
@@ -121,11 +121,11 @@ def m9 : Machine :=
     B_pos := by decide, two_le_k := by decide, two_le_c := by decide,
     B_dvd_M := by decide, merge_fits := by decide }
 
-/-- The cost of `cc E` alone on machine `P` with exact charges (the initial `store`
+/-- The cost of `cc E` alone on machine `P` with costs equal to the budgets (the initial `store`
 subtracted). -/
 def ccTimeOn (P : Machine) (E : List (Nat × Nat)) : Nat :=
   let x : TimeM ℕ Unit := do
-    let ⟨s, _⟩ ← ExtMem.store (S := ModelStream P (exactCosts P)) E
+    let ⟨s, _⟩ ← ExtMem.store (S := ModelStream P (budget P)) E
     let _ ← cc s
     pure ()
   x.time - P.scan E.length
@@ -208,9 +208,9 @@ def loops13 : List (Nat × Nat) :=
 #guard_msgs in
 #print axioms time_cc_le
 
-example (P : Machine) (E : ModelStream P (exactCosts P) (Nat × Nat)) :
+example (P : Machine) (E : ModelStream P (budget P) (Nat × Nat)) :
     (cc E).time ≤ ccBound P (ExtMem.length E) :=
-  time_cc_le (exactCosts_within P) E
+  time_cc_le (budget_within P) E
 
 example (P : Machine) {a b : Nat} (h : a ≤ b) : ccBound P a ≤ ccBound P b :=
   ccBound_mono P h

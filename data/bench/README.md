@@ -37,9 +37,9 @@ timing columns change between runs.
 | `arcs` | arcs | size of the output forest: one arc per vertex that is not its component's root |
 | `reads`, `writes` | blocks | block transfers counted by the device during `cc` (putting the input on the device is not counted) |
 | `transfers` | blocks | `reads + writes` |
-| `skips` | blocks | blocks of a merge-join's second input never read, because the first input ran out. Not transfers: the charge pays for a full scan of that input, and this is the part the device did not do |
+| `skips` | blocks | blocks of a merge-join's second input never read, because the first input ran out. Not transfers: the budget covers a full scan of that input, and this is the part the device did not do |
 | `peak` | records | most records held in device buffers at once. The base case's in-memory lists are not counted |
-| `charge` | blocks | the proof model's exact charge for `cc` with `exactCosts` (initial `store` not included). Empty when \|E\| > 16384: the proof model's merge-join is a list lookup, so computing the charge is quadratic in \|E\| |
+| `charge` | blocks | the proof model's exact charge for `cc` with `budget` (initial `store` not included). Empty when \|E\| > 16384: the proof model's merge-join is a list lookup, so computing the charge is quadratic in \|E\| |
 | `ccBound` | blocks | the recurrence T(\|E\|) of `time_cc_le` (`ccBound` in `ExtCC/Proofs/CCBound.lean`) |
 | `closed` | blocks | the closed form (200 + 64·d)·sort(\|E\|) of `time_cc_le_affine` |
 | `sortE` | blocks | sort(\|E\|) = c·⌈\|E\|/B⌉·(1 + ⌈log_k⌈\|E\|/M⌉⌉), for normalizing; depends on k |
@@ -59,7 +59,7 @@ Only on rows with a `charge`: `transfers ≤ charge`, `charge ≤ ccBound`, and
 the charge is exactly what the device transfers when every merge-join reads its whole
 second input).
 
-`charge ≤ ccBound` and `ccBound ≤ closed` are theorems (`time_cc_le` with `exactCosts`,
+`charge ≤ ccBound` and `ccBound ≤ closed` are theorems (`time_cc_le` with `budget`,
 `ccBound_le_affine`); the relations involving `transfers`, `skips` and `peak` are measured.
 
 ## Machines and fan-ins

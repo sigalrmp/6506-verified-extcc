@@ -7,18 +7,19 @@ module
 is written generically, against `[Monad m] [ExtMem m S]`, so it never mentions a concrete
 stream type or cost monad: a stream is a value of the abstract type `S α`, and the only
 things the code can do with one are the methods below. In particular it cannot read a
-stream's records except through `load`, and cannot discard a charge, because it never
+stream's records except through `load`, and cannot discard a cost, because it never
 sees how `m` records cost.
 
 Instances supply the meaning:
-* the proof model (`ModelStream` with `TimeM ℕ`, `ExtCC/Stream.lean`), where the
-  charges live and the theorems are proved;
+* the proof model (`ModelStream` with `TimeM ℕ`, `ExtCC/Stream.lean`), where costs are
+  charged and the theorems are proved;
 * plain lists in `Id` (`ExtCCTest/ListInstance.lean`), which charge nothing, for tests;
 * the simulated block device (`ExtCC/Device.lean`, instance in
   `ExtCC/Device/Instance.lean`), for benchmarks.
 
-The charges noted below are the intended ones; the class itself does not enforce them.
-The proof-model instance defines them.
+Each operation's budget is noted below; the class itself does not enforce it. The I/O
+theorems assume the proof model's costs stay within these budgets (`WithinBudget`,
+`ExtCC/Cost.lean`).
 -/
 
 public section
@@ -45,31 +46,32 @@ class ExtMem (m : outParam (Type → Type)) (S : Type → Type) where
   input, so an algorithm that forgets a sort does not compile. -/
   isSortedBy {α : Type} (key : α → Nat) : S α → Prop
   /-- Stable sort by a natural-number key: records with equal keys keep their relative
-  order. Returns a proof that the result is sorted. Charged as a sort. -/
+  order. Returns a proof that the result is sorted. Budget: a sort. -/
   sortBy {α : Type} (key : α → Nat) (s : S α) :
     m {t : S α // isSortedBy key t ∧ length t = length s}
   /-- Map and filter in one pass: each record `a` becomes `b` if `f a = some b` and is
-  dropped if `f a = none`. Charged as a scan. -/
+  dropped if `f a = none`. Budget: a scan of the input and of the output. -/
   filterMap {α β : Type} (f : α → Option β) (s : S α) : m {t : S β // length t ≤ length s}
   /-- Split into the first `⌊n/2⌋` records and the rest (step 1 of Algorithm CC).
-  Charged as a scan. -/
+  Budget: a scan of the input and of each half. -/
   split {α : Type} (s : S α) :
     m {p : S α × S α // length p.1 = length s / 2 ∧ length p.2 = length s - length s / 2}
-  /-- Concatenate two streams (step 5's union). Charged as a scan of each input. -/
+  /-- Concatenate two streams (step 5's union). Budget: a scan of each input and of the
+  output. -/
   append {α : Type} (s t : S α) : m {u : S α // length u = length s + length t}
   /-- Left outer merge-join (relabeling, Section 3.2). Each record `a` of `as` produces
   `f a (some b)`, where `b` is the *first* record of `bs` with `keyB b = keyA a`, or
   `f a none` if there is none. Both inputs must be sorted, with proofs that can only come
   from `sortBy`. Duplicate keys in `bs` are allowed ("first match"), so a real one-pass
   merge and an in-memory lookup agree on every input this signature accepts.
-  Charged as a scan of each input. -/
+  Budget: a scan of each input and of the output. -/
   mergeJoin {α β γ : Type} (keyA : α → Nat) (keyB : β → Nat) (f : α → Option β → γ)
     (as : S α) (bs : S β) (ha : isSortedBy keyA as) (hb : isSortedBy keyB bs) :
     m {t : S γ // length t = length as}
   /-- Read a stream into memory. Only allowed when it fits: this is the base case's one
-  window onto the records. Charged as a scan. -/
+  window onto the records. Budget: a scan. -/
   load {α : Type} (s : S α) (h : length s ≤ memSize) : m {l : List α // l.length = length s}
-  /-- Write an in-memory list out as a stream (for the base case's result). Charged as a
+  /-- Write an in-memory list out as a stream (for the base case's result). Budget: a
   scan. -/
   store {α : Type} (l : List α) : m {s : S α // length s = l.length}
 

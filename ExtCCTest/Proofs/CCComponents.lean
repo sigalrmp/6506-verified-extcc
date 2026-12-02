@@ -51,31 +51,9 @@ info: 'ExtCC.cc_reach_of_root_eq' depends on axioms: [propext, Classical.choice,
 #guard_msgs in
 #print axioms cc_reach_of_root_eq
 
-/-- info: 'ExtCC.root_eq_iff_reach' does not depend on any axioms -/
-#guard_msgs in
-#print axioms root_eq_iff_reach
-
 /-- info: 'ExtCC.IsStarForest.parentOr_perm' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in
 #print axioms IsStarForest.parentOr_perm
-
-/--
-info: 'ExtCC.parentOr_baseForest' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms parentOr_baseForest
-
-/--
-info: 'ExtCC.reach_parentOr_baseForest' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms reach_parentOr_baseForest
-
-/--
-info: 'ExtCC.parentOr_baseForest_edge' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms parentOr_baseForest_edge
 
 /-- info: 'ExtCC.parentOr_step' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in

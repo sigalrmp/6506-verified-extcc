@@ -5,9 +5,12 @@ public import ExtCC.Proofs.StarForest
 /-!
 # Correctness of the base case
 
-The base case's output is a star forest whose vertices are vertices of its input
-(`baseForest_inv`), and on streams it is `baseForest` of the input (`contents_baseCase`).
-These are the base case of the star-forest theorem for `cc`.
+**`baseCase_correct`**: for any lawful instance, the base case's output is a star forest
+whose vertices are vertices of its input, and two vertices have the same root in it
+exactly when they are connected in the input. On lists: `baseForest_inv` (star forest)
+and `baseForest_components` (roots are components); on streams the output is
+`baseForest` of the input (`contents_baseCase`). These are the base cases of
+`cc_starForest` and `cc_components`.
 
 Write r for the labels `label (fixLabels E ∅)` at the fixpoint. `baseForest E` is the
 list of arcs (r v, v) for the vertices v with r v ≠ v, i.e. the root-function form
@@ -22,11 +25,16 @@ list of arcs (r v, v) for the vertices v with r v ≠ v, i.e. the root-function 
 2. **At the fixpoint, labels agree across every edge** (`label_eq_of_stable`): a pass that
    reports no change lowered no label, so it met every edge with equal labels, and it left
    the labels as they were.
-3. **Labels are constant along paths** (`label_eq_of_reach`), by induction on the path.
-   Since v reaches r v, r v and r (r v) are equal.
+3. **Labels are constant along paths** (`label_eq_of_reach`, in `Proofs/Graph.lean`), by
+   induction on the path. Since v reaches r v, r v and r (r v) are equal.
 
 No invented vertices: if r v ≠ v, the path from v to r v ends with an edge, so r v is an
 endpoint of E (`mem_endpoints_of_reach`).
+
+Components: on the vertices of E, the root function `parentOr (baseForest E)` is r
+(`parentOr_baseForest`). So every vertex reaches its root (step 1) and the ends of every
+edge have the same root (step 2), which together say that roots are components
+(`root_eq_iff_reach`).
 
 Reachability is `Reach E` (`ExtCC/Proofs/Graph.lean`), the reflexive-transitive closure of
 `Adj E` (joined by an edge, in either direction).
@@ -149,16 +157,6 @@ theorem relaxAll_fixLabels (E : List (Nat × Nat)) (lab : Std.HashMap Nat Nat) :
   | case1 lab hc ih => rw [fixLabels]; simp only [hc, ↓reduceDIte]; exact ih
   | case2 lab hc => rw [fixLabels]; simp only [hc]; simpa using hc
 
-/-- Step 3: if labels agree across every edge, they agree along every path. -/
-theorem label_eq_of_reach {E : List (Nat × Nat)} {r : Nat → Nat}
-    (h : ∀ e ∈ E, r e.1 = r e.2) {u w : Nat} (huw : Reach E u w) : r u = r w := by
-  induction huw with
-  | refl => rfl
-  | tail _ hadj ih =>
-    rcases hadj with hadj | hadj
-    · exact ih.trans (h _ hadj)
-    · exact ih.trans (h _ hadj).symm
-
 /-- Every vertex reaches its final label. -/
 theorem reach_label_final (E : List (Nat × Nat)) (v : Nat) :
     Reach E v (label (fixLabels E ∅) v) :=
@@ -185,8 +183,8 @@ theorem baseForest_isStarForestOf (E : List (Nat × Nat)) :
   refine ⟨nodup_vertices E, fun v _ => label_fixLabels_idem E v, ?_⟩
   rw [baseForest_eq]
 
-/-- **The base case is correct** (base case of the star-forest theorem): its output is a
-star forest, and every vertex of it is a vertex of the input. -/
+/-- **The base case's output is a star forest**, and every vertex of it is a vertex of the
+input. -/
 theorem baseForest_inv (E : List (Nat × Nat)) :
     IsStarForest (baseForest E) ∧ endpoints (baseForest E) ⊆ endpoints E := by
   refine ⟨(baseForest_isStarForestOf E).isStarForest, fun x hx => ?_⟩
@@ -202,7 +200,51 @@ theorem baseForest_inv (E : List (Nat × Nat)) :
     · exact mem_endpoints_of_reach (reach_label_final E v) (Ne.symm hne)
     · exact mem_vertices.mp hv
 
-open MonadResult LawfulExtMem in
+/-! ## Roots are components -/
+
+/-- On the vertices of E, the root function of the base case's forest is the fixpoint
+labels: a vertex with r v ≠ v has the arc (r v, v), and one with r v = v is no child. -/
+theorem parentOr_baseForest {E : List (Nat × Nat)} {v : Nat} (hv : v ∈ endpoints E) :
+    parentOr (baseForest E) v = label (fixLabels E ∅) v := by
+  by_cases hr : label (fixLabels E ∅) v = v
+  · rw [hr]
+    apply parentOr_of_not_mem
+    rw [baseForest_eq, map_snd_filterMap_rootArc, List.mem_filter]
+    simp [hr]
+  · have ha : (label (fixLabels E ∅) v, v) ∈ baseForest E := by
+      rw [baseForest_eq]
+      exact List.mem_filterMap.mpr ⟨v, mem_vertices.mpr hv, by simp [rootArc, hr]⟩
+    exact (baseForest_inv E).1.parentOr_eq ha
+
+/-- (S) for the base case: every vertex reaches its root. On a vertex of E the root is its
+label (`reach_label_final`); any other vertex is no child, so it is its own root. -/
+theorem reach_parentOr_baseForest (E : List (Nat × Nat)) (x : Nat) :
+    Reach E x (parentOr (baseForest E) x) := by
+  by_cases hx : x ∈ endpoints E
+  · rw [parentOr_baseForest hx]
+    exact reach_label_final E x
+  · have : x ∉ (baseForest E).map Prod.snd := fun h =>
+      hx ((baseForest_inv E).2 (mem_endpoints_of_mem_map_snd h))
+    rw [parentOr_of_not_mem this]
+    exact Relation.ReflTransGen.refl
+
+/-- (C) for the base case: the ends of every edge have the same root, since at the
+fixpoint labels agree across every edge (`label_eq_of_stable`). -/
+theorem parentOr_baseForest_edge {E : List (Nat × Nat)} {e : Nat × Nat} (he : e ∈ E) :
+    parentOr (baseForest E) e.1 = parentOr (baseForest E) e.2 := by
+  rw [parentOr_baseForest (fst_mem_endpoints he), parentOr_baseForest (snd_mem_endpoints he)]
+  exact label_eq_of_stable (relaxAll_fixLabels E ∅) e he
+
+/-- **Roots are components** in the base case's output: two vertices have the same root
+exactly when they are connected in E. -/
+theorem baseForest_components (E : List (Nat × Nat)) (u v : Nat) :
+    parentOr (baseForest E) u = parentOr (baseForest E) v ↔ Reach E u v :=
+  root_eq_iff_reach (reach_parentOr_baseForest E) (fun _ he => parentOr_baseForest_edge he) u v
+
+/-! ## On streams -/
+
+open MonadResult LawfulExtMem
+
 /-- On streams, for any lawful instance, the base case outputs `baseForest` of its
 input. -/
 theorem contents_baseCase {m S} [Monad m] [LawfulMonad m] [MonadResult m] [ExtMem m S]
@@ -210,4 +252,17 @@ theorem contents_baseCase {m S} [Monad m] [LawfulMonad m] [MonadResult m] [ExtMe
     contents (result (baseCase E h)).1 = baseForest (contents E) := by
   simp [baseCase]
 
+/-- **The base case is correct**: for any lawful instance, the output of `baseCase E h` is a
+star forest on vertices of E, and two vertices have the same root in it exactly when they
+are connected in E. -/
+theorem baseCase_correct {m S} [Monad m] [LawfulMonad m] [MonadResult m] [ExtMem m S]
+    [LawfulExtMem m S] (E : S (Nat × Nat)) (h : ExtMem.length E ≤ ExtMem.memSize S) :
+    IsStarForest (contents (result (baseCase E h)).1) ∧
+      endpoints (contents (result (baseCase E h)).1) ⊆ endpoints (contents E) ∧
+      ∀ u v, parentOr (contents (result (baseCase E h)).1) u =
+        parentOr (contents (result (baseCase E h)).1) v ↔ Reach (contents E) u v := by
+  rw [contents_baseCase E h]
+  exact ⟨(baseForest_inv _).1, (baseForest_inv _).2, baseForest_components _⟩
+
 end ExtCC
+
