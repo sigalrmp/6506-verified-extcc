@@ -100,7 +100,7 @@ def sameAsList (E : List (Nat × Nat)) : Bool :=
 
 /-! ## Lawfulness -/
 
-noncomputable example (P : Machine) (C : Costs) : LawfulExtMem (TimeM ℕ) (ModelStream P C) :=
+example (P : Machine) (C : Costs) : LawfulExtMem (TimeM ℕ) (ModelStream P C) :=
   inferInstance
 
 -- Only Lean's standard axioms; in particular no `sorryAx`.
