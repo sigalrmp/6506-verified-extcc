@@ -21,4 +21,5 @@ public import ExtCC.Proofs.NoStarLeaf
 public import ExtCC.Proofs.Relabel
 public import ExtCC.Proofs.StarForest
 public import ExtCC.Relabel
+public import ExtCC.Statements
 public import ExtCC.Stream
