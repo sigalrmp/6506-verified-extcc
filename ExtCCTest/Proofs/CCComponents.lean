@@ -1,7 +1,7 @@
 module
 
-import ExtCC.Proofs.CCComponents
-meta import ExtCC.Proofs.CCComponents
+import ExtCC.Proofs.CC
+meta import ExtCC.Proofs.CC
 import ExtCCTest.ListInstance
 meta import ExtCCTest.ListInstance
 import ExtCCTest.Oracle
@@ -13,8 +13,9 @@ meta import Workload
 /-!
 # Tests: `cc` computes the connected components
 
-Axioms pinned for every theorem of `ExtCC/Proofs/CCComponents.lean`; `cc_components` and
-the two directions specialize to the list instance and to the proof model.
+Axioms pinned for `cc_inv`, `cc_correct`, `cc_components` and the lemmas behind them;
+`cc_correct`, `cc_components` and the two directions specialize to the list instance and to
+the proof model.
 
 Checked by running `cc` on `randomGraphSuite 30` (90 graphs) with M = 1, 2, 3, 8 on the
 list instance, with r = `parentOr` of the output: r u = r v exactly when the naive oracle
@@ -26,6 +27,14 @@ component, over all pairs of endpoints and a few non-endpoints; and the two inva
 open ExtCC
 
 /-! ## Axioms -/
+
+/-- info: 'ExtCC.cc_inv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms cc_inv
+
+/-- info: 'ExtCC.cc_correct' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms cc_correct
 
 /-- info: 'ExtCC.cc_components' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
@@ -51,10 +60,6 @@ info: 'ExtCC.cc_reach_of_root_eq' depends on axioms: [propext, Classical.choice,
 #guard_msgs in
 #print axioms cc_reach_of_root_eq
 
-/-- info: 'ExtCC.IsStarForest.parentOr_perm' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in
-#print axioms IsStarForest.parentOr_perm
-
 /-- info: 'ExtCC.parentOr_step' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in
 #print axioms parentOr_step
@@ -74,6 +79,22 @@ info: 'ExtCC.parentOr_step_stream' depends on axioms: [propext, Classical.choice
 #print axioms reach_step
 
 /-! ## Specializations -/
+
+-- `cc_correct` specializes to the list test instance ...
+example (M : Nat) [NeZero M] (E : List (Nat × Nat)) :
+    IsStarForest (Id.run (cc (S := TestStream M) ⟨E⟩)).1.toList ∧
+      endpoints (Id.run (cc (S := TestStream M) ⟨E⟩)).1.toList ⊆ endpoints E ∧
+      ∀ u v, parentOr (Id.run (cc (S := TestStream M) ⟨E⟩)).1.toList u =
+        parentOr (Id.run (cc (S := TestStream M) ⟨E⟩)).1.toList v ↔ Reach E u v :=
+  cc_correct (S := TestStream M) ⟨E⟩
+
+-- ... and to the proof model, on any machine and costs.
+example (P : Machine) (C : Costs) (E : ModelStream P C (Nat × Nat)) :
+    IsStarForest (cc E).ret.1.contents ∧
+      endpoints (cc E).ret.1.contents ⊆ endpoints E.contents ∧
+      ∀ u v, parentOr (cc E).ret.1.contents u = parentOr (cc E).ret.1.contents v ↔
+        Reach E.contents u v :=
+  cc_correct E
 
 -- `cc_components` specializes to the list test instance ...
 example (M : Nat) [NeZero M] (E : List (Nat × Nat)) (u v : Nat) :

@@ -1,7 +1,7 @@
 module
 
-import ExtCC.Proofs.CCStarForest
-meta import ExtCC.Proofs.CCStarForest
+import ExtCC.Proofs.CC
+meta import ExtCC.Proofs.CC
 import ExtCCTest.SmallCases
 meta import ExtCCTest.SmallCases
 import ExtCC.Stream

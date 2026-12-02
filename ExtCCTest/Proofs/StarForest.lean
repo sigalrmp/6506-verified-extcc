@@ -75,3 +75,7 @@ example : ∃ r V, IsStarForestOf r V [(1, 2), (1, 3)] :=
 /-- info: 'ExtCC.parentOr_eq_or_mem' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in
 #print axioms parentOr_eq_or_mem
+
+/-- info: 'ExtCC.IsStarForest.parentOr_perm' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms IsStarForest.parentOr_perm

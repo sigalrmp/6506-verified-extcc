@@ -23,7 +23,8 @@ The property the star-forest theorem proves of `cc`'s output, for lists of arcs
 is `parentOr F` (r(x) of RL, Section 3.2), and the lemmas about it here are the ones the
 proofs about step 3 (contraction) and step 5 (relabeling) of Algorithm CC use: on a star
 forest, `parentOr F x` is never a child (`IsStarForest.parentOr_not_mem`), and it is the
-parent of every arc's child (`IsStarForest.parentOr_eq`).
+parent of every arc's child (`IsStarForest.parentOr_eq`), and it does not depend on the
+order of the arcs (`IsStarForest.parentOr_perm`).
 -/
 
 public section
@@ -88,6 +89,17 @@ theorem parentOr_eq_or_mem (F : List (Nat × Nat)) (x : Nat) :
 theorem IsStarForest.parentOr_parentOr {F : List (Nat × Nat)} (h : IsStarForest F) (x : Nat) :
     parentOr F (parentOr F x) = parentOr F x :=
   parentOr_of_not_mem (h.parentOr_not_mem x)
+
+/-- On a star forest, the root function does not depend on the order of the arcs (each
+child has one arc). `relabel_perm` and `contract_perm` describe outputs up to order, so
+this is how the root function of a stream's contents is computed. -/
+theorem IsStarForest.parentOr_perm {A B : List (Nat × Nat)} (h : IsStarForest A)
+    (p : A.Perm B) : parentOr A = parentOr B := by
+  funext x
+  by_cases hx : x ∈ A.map Prod.snd
+  · obtain ⟨a, ha, rfl⟩ := List.mem_map.mp hx
+    rw [h.parentOr_eq ha, (h.perm p).parentOr_eq (p.mem_iff.mp ha)]
+  · rw [parentOr_of_not_mem hx, parentOr_of_not_mem (fun hB => hx ((p.map _).mem_iff.mpr hB))]
 
 /-! ## The root-function form -/
 

@@ -9,8 +9,8 @@ public import ExtCC.Proofs.StarForest
 whose vertices are vertices of its input, and two vertices have the same root in it
 exactly when they are connected in the input. On lists: `baseForest_inv` (star forest)
 and `baseForest_components` (roots are components); on streams the output is
-`baseForest` of the input (`contents_baseCase`). These are the base cases of
-`cc_starForest` and `cc_components`.
+`baseForest` of the input (`contents_baseCase`). The induction for `cc` (`cc_inv`,
+`ExtCC/Proofs/CC.lean`) uses the list-level facts as its base case.
 
 Write r for the labels `label (fixLabels E ∅)` at the fixpoint. `baseForest E` is the
 list of arcs (r v, v) for the vertices v with r v ≠ v, i.e. the root-function form

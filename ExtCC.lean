@@ -10,10 +10,10 @@ public import ExtCC.ExtMem
 public import ExtCC.Laws
 public import ExtCC.Laws.TimeM
 public import ExtCC.Proofs.BaseCase
+public import ExtCC.Proofs.CC
 public import ExtCC.Proofs.CCBound
 public import ExtCC.Proofs.CCClosedForm
-public import ExtCC.Proofs.CCComponents
-public import ExtCC.Proofs.CCStarForest
+public import ExtCC.Proofs.CCStep
 public import ExtCC.Proofs.Contract
 public import ExtCC.Proofs.Graph
 public import ExtCC.Proofs.IO

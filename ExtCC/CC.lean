@@ -46,10 +46,9 @@ case |F′| + |RL(F′, F₁)| = |F′| + |F₁| ≤ 2|G′| + 2|E₁| ≤ 2|E�
 bound needs this: step 5 sorts F₁ and F′, and the recurrence T(E) ≤ 2·T(⌈E/2⌉) + c·sort(E)
 (Lemma 4.1) only holds if the forests are O(|E|).
 
-Proved: the output is a star forest whose vertices are vertices of G (`cc_starForest`,
-`ExtCC/Proofs/CCStarForest.lean`), and two vertices have the same root exactly when they
-are connected in G (`cc_components`, `ExtCC/Proofs/CCComponents.lean`): its stars are the
-connected components of G.
+Proved (`cc_correct`, `ExtCC/Proofs/CC.lean`): the output is a star forest whose vertices
+are vertices of G, and two vertices have the same root exactly when they are connected in
+G: its stars are the connected components of G.
 -/
 
 @[expose] public section
